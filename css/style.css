@@ -3226,7 +3226,8 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
 @media (max-width: 420px) { .m-live .m-tab { gap: 4px; padding: 0 3px; font-size: 11px; letter-spacing: .6px; } }
 .m-agenda-slot { display: none; }
 .m-live[data-m-tab="agenda"] .m-agenda-slot { display: block; margin: 0 -16px; }
-@media (min-width: 861px) { .d-side > .m-agenda-slot { margin: 0; } }
+/* wider screens: in the sidebar, edge to edge with the tally and the tabs (the phones' -16px pulled it 16px left of them) */
+@media (min-width: 861px) { .m-live[data-m-tab="agenda"] .d-side > .m-agenda-slot { margin: 0; } }
 .ag { display: flex; flex-direction: column; gap: 0; padding: 0 0 24px; }
 .ag-empty { margin: 0; padding: 18px 14px; color: var(--muted); font-size: 12px; letter-spacing: .5px; }
 .ag-head { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 10px; background: var(--panel-solid);
