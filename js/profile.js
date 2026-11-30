@@ -144,19 +144,20 @@ async function liveFact(session, claim) {
 }
 
 // The link to the comment's place, best first: the replay at the fact's moment (the fact shows there from that second),
-// the MP page (the fact sits in its speech), the live page while the sitting is on air.
+// the speaker's page (mp.html: the fact sits in its speech), the live page while the sitting is on air.
 function placeOf(c, ctx, fact) {
   if (ctx.archive && fact && fact.video_s != null) {
     return { href: withComment(watchHref(c.session, fact.video_s), c.id), label: "megnyitás a visszanézésben" };
   }
   if (fact && fact.mp_id && !fact.replay_only) {
-    return { href: withComment(mpHref(fact.mp_id), c.id), label: "megnyitás a képviselő oldalán" };
+    return { href: withComment(mpHref(fact.mp_id), c.id), label: "megnyitás a felszólaló oldalán" };
   }
   if (ctx.live) return { href: withComment("./", c.id), label: "megnyitás az élő adásban" };
   return null;
 }
 
-// Whether a speaker has an MP page (every MP has one; a minister who isn't an MP doesn't).
+// Whether a speaker has a page of their own (an mps/ document, shown by mp.html): every MP has one, and a speaker who
+// isn't an MP (a minister, an advocate, a guest) may have one too.
 const mpPages = new Map();  // id -> Promise<boolean>
 function hasMpPage(id) {
   if (!id) return Promise.resolve(false);
@@ -164,7 +165,7 @@ function hasMpPage(id) {
   return mpPages.get(id);
 }
 
-// The same for a game: the replay where it was played, the live page while on air, the speaker's MP page.
+// The same for a game: the replay where it was played, the live page while on air, the speaker's page.
 async function gamePlace(g, ctx) {
   const t = videoAt(ctx, g.opens_at);
   if (t != null) return { href: watchHref(g.session, t), label: "megnyitás a visszanézésben" };
@@ -172,7 +173,7 @@ async function gamePlace(g, ctx) {
   const fact = g.claim_id ? ctx.claims.get(g.claim_id) || ctx.claims.get(bare(g.claim_id)) : null;
   const mp = fact && fact.mp_id && !fact.replay_only ? fact.mp_id
     : ctx.mps.has(g.speaker_id) || await hasMpPage(g.speaker_id) ? g.speaker_id : "";
-  if (mp) return { href: mpHref(mp), label: "megnyitás a képviselő oldalán" };
+  if (mp) return { href: mpHref(mp), label: "megnyitás a felszólaló oldalán" };
   return null;
 }
 
