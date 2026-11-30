@@ -4,12 +4,15 @@
 // "only those with data" switch, then the MPs, those we have no data on yet after a line. Phones: the parties a row to
 // swipe, the chips one scrolling line, one row per MP (the photo, the name, the party and the role, the bar of the
 // verdicts, one number) and the sort as a dropdown. Wider screens (css, 861px and up): the parties side by side and
-// the MPs as a table, every count in its own column and a click on a column's head sorts by it.
+// the MPs as a table, every count in its own column and a click on a column's head sorts by it. After the MPs, in a
+// section of their own, those who spoke but are not MPs (ministers and state secretaries, nationality advocates,
+// captioned guests: js/speakers.js), with their role where an MP's party is; they are in no party card or MP count.
 
 import { collection } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { dropdown } from "./dropdown.js?v=202611291600";
 import { db, getDocs, el, setPhoto, mpHref, watchLiveNav, loadFailed } from "./common.js?v=202611291700";
 import { mountAccount } from "./account.js?v=202611291700";
+import { isMp, groupOf, roleOf } from "./speakers.js?v=202611302215";
 
 watchLiveNav();
 mountAccount();
@@ -27,7 +30,9 @@ const sort = dropdown(document.getElementById("sort"), {
   ],
 });
 const onlyData = document.getElementById("only-data"), count = document.getElementById("mps-count");
-let mps = [];
+const othersBox = document.getElementById("others"), othersList = document.getElementById("others-list");
+let mps = [];     // the MPs (js/speakers.js isMp)
+let others = [];  // those who spoke but are not MPs, only those we have data on
 let by = "claims", dir = 1;  // the sort, and its direction: 1 as the column means it (most first, A to Z), -1 the other way
 let party = null;            // one party's MPs only ("" those without a party), or everyone
 const hasData = (m) => m.has_data ?? (m.speeches || 0) > 0;
@@ -82,12 +87,15 @@ const VALUE = {
   fallacy: (m) => (m.totals || {}).fallacy || 0, speeches: (m) => m.speeches || 0, seconds: (m) => m.seconds || 0,
 };
 
-function card(m, rank) {
+// `heading`: the name's level, h3 in the non-MPs' section under its own h2
+function card(m, rank, heading = "h2") {
   const t = { true: 0, false: 0, unverifiable: 0, fallacy: 0, ...(m.totals || {}) };
+  const mp = isMp(m);
   const li = el("li");
   const a = el("a", hasData(m) ? "mp-card panel" : "mp-card panel no-data");
   a.href = mpHref(m.id);
-  if (m.color) a.style.setProperty("--party", m.color);  // phones: a square of it before the party (css)
+  // phones: a square of it before the party (css); a non-MP without a colour gets the grey of those without a party
+  if (m.color || !mp) a.style.setProperty("--party", m.color || "var(--muted)");
   const no = el("span", "mp-rank", rank ? String(rank) : "");  // wider screens: the place in the table
   no.setAttribute("aria-hidden", "true");
   const thumb = el("div", "mp-thumb");
@@ -100,12 +108,14 @@ function card(m, rank) {
     thumb.loadPhoto = () => setPhoto(img, ini, m.photo, m.name, { id: m.id, color: m.color });
     near.observe(thumb);
   }
-  // one line per item: name, party, role, the verdict bar, then each count on its own row
+  // one line per item: name, party, role, the verdict bar, then each count on its own row. A non-MP: what they are
+  // (Kormány, Szószóló, Meghívott) where the party is, and their role
   const body = el("div", "mp-body");
-  const party = el("p", "mp-party", m.party || "–"), role = el("p", "mp-role", m.role || "–");
-  party.title = m.party || "";
-  role.title = m.role || "";  // cut to one line with "…"; the full text on hover
-  body.append(el("h2", null, m.name), party, role, bar(t));  // h2: the page's h1 is right above
+  const partyText = mp ? m.party || "–" : groupOf(m), roleText = mp ? m.role || "–" : m.role || "nem képviselő";
+  const party = el("p", "mp-party", partyText), role = el("p", "mp-role", roleText);
+  party.title = mp ? m.party || "" : partyText;
+  role.title = roleText === "–" ? "" : roleText;  // cut to one line with "…"; the full text on hover
+  body.append(el(heading, null, m.name), party, role, bar(t));  // h2: the page's h1 is right above (h3: the section's h2)
   const stats = el("dl", "mp-stats");
   for (const [label, value, cls] of [
     ...listed(t).map((k) => [NAMES[k], t[k] || 0, `c-${k}`]),
@@ -134,21 +144,28 @@ function card(m, rank) {
   return li;
 }
 
+// the list's order: those we have data on first, then by the sort chosen
+function order(a, b) {
+  if (hasData(a) !== hasData(b)) return hasData(a) ? -1 : 1;
+  if (by === "name") return dir * a.name.localeCompare(b.name, "hu");
+  if (by === "recent") return dir * (b.last_date || "").localeCompare(a.last_date || "");
+  const v = VALUE[by] || VALUE.claims, x = v(a), y = v(b);
+  if ((x < 0) !== (y < 0)) return x < 0 ? 1 : -1;  // no share yet (no fact counted): last either way
+  return dir * (y - x);
+}
+
 function render() {
   const q = fold(filter.value.trim());
   const only = onlyData.getAttribute("aria-pressed") === "true";
+  const found = (m) => !q || fold(isMp(m) ? `${m.name} ${m.party} ${m.faction} ${m.role}`
+    : `${m.name} ${groupOf(m)} ${roleOf(m)}`).includes(q);
   const shown = mps
-    .filter((m) => !q || fold(`${m.name} ${m.party} ${m.faction} ${m.role}`).includes(q))
+    .filter(found)
     .filter((m) => !only || hasData(m))
     .filter((m) => party == null || (m.party || "") === party)
-    .sort((a, b) => {
-      if (hasData(a) !== hasData(b)) return hasData(a) ? -1 : 1;  // those we have data on first
-      if (by === "name") return dir * a.name.localeCompare(b.name, "hu");
-      if (by === "recent") return dir * (b.last_date || "").localeCompare(a.last_date || "");
-      const v = VALUE[by] || VALUE.claims, x = v(a), y = v(b);
-      if ((x < 0) !== (y < 0)) return x < 0 ? 1 : -1;  // no share yet (no fact counted): last either way
-      return dir * (y - x);
-    });
+    .sort(order);
+  // the non-MPs: the search and the sort hold for them too; a party chosen leaves them out (they have none)
+  const rest = party == null ? others.filter(found).sort(order) : [];
   if (near) near.disconnect();  // the old cards go
   const rows = [];
   let n = 0;
@@ -161,10 +178,17 @@ function render() {
     rows.push(card(m, hasData(m) ? ++n : 0));
   }
   list.replaceChildren(...rows);
-  empty.hidden = shown.length > 0;
-  empty.textContent = mps.length ? "nincs találat" : "még nincs adat";  // the search or the switch left no one
+  othersList.replaceChildren(...rest.map((m) => card(m, 0, "h3")));
+  othersBox.hidden = rest.length === 0;
+  empty.hidden = shown.length + rest.length > 0;
+  empty.textContent = mps.length || others.length ? "nincs találat" : "még nincs adat";  // the search or the switch left no one
   const withData = mps.filter(hasData).length;
   count.textContent = `// ${shown.length} képviselő látszik · ${mps.length}-ből ${withData} felszólalásait ellenőriztük`;
+  if (rest.length) {  // the section is after all the MPs: a link down to it
+    const down = el("a", null, `${rest.length} nem képviselő felszólaló ↓`);
+    down.href = "#others";
+    count.append(" · ", down);
+  }
   marks();
 }
 
@@ -274,7 +298,9 @@ WIDE.addEventListener("change", () => {
   render();
 });
 getDocs(collection(db, "mps")).then((snap) => {
-  mps = snap.docs.map((d) => d.data());
+  const all = snap.docs.map((d) => d.data());
+  mps = all.filter(isMp);
+  others = all.filter((m) => !isMp(m) && hasData(m));
   parties();
   render();
 }).catch((e) => {

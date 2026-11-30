@@ -1,4 +1,6 @@
-// vitaradar.hu MP page: one MP's fact-checked speeches, their overall scores, and a search over what they said.
+// vitaradar.hu MP page: one MP's fact-checked speeches, their overall scores, and a search over what they said. The
+// same page shows a speaker who is not an MP (a minister or state secretary, a nationality advocate, a captioned guest:
+// js/speakers.js), with their role and never as a képviselő.
 
 import { doc, collection, query, where } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { searchUrl } from "./config.js?v=202611241021";
@@ -11,6 +13,7 @@ import { addShare } from "./share.js?v=202611291437";
 import { calendar } from "./calendar.js?v=202611241021";
 import { watchHref } from "./links.js?v=202611241021";
 import { setPageMeta } from "./meta.js?v=202611241124";
+import { isMp, roleOf } from "./speakers.js?v=202611302215";
 
 watchLiveNav();
 mountAccount();
@@ -277,7 +280,7 @@ function openTarget() {
 window.addEventListener("hashchange", openTarget);
 
 async function load() {
-  if (!id) { $("mp-name").textContent = "Ismeretlen képviselő"; return; }
+  if (!id) { $("mp-name").textContent = "Ismeretlen felszólaló"; return; }  // no id: an MP or not, we can't tell
   const [mpSnap, speechSnap] = await Promise.all([
     getDoc(doc(db, "mps", id)),
     getDocs(query(collection(db, "speeches"), where("mp_id", "==", id))),
@@ -291,13 +294,15 @@ async function load() {
     $("speeches-empty").hidden = false;
     return;
   }
+  const mp = isMp(m);
   $("mp-name").textContent = m.name;
-  $("mp-meta").textContent = [m.party, m.role].filter(Boolean).join(" · ");
+  // an MP: party · role; anyone else: their role (a guest's is "meghívott felszólaló") and that they are not an MP
+  $("mp-meta").textContent = (mp ? [m.party, m.role] : [roleOf(m), "nem képviselő"]).filter(Boolean).join(" · ");
   setPhoto($("mp-img"), $("mp-initials"), m.photo, m.name, { id: m.id, color: m.color });
   const t = { ...COUNTS(), ...(m.totals || {}) };
   setPageMeta({
     title: `${m.name} ellenőrzött állításai – Vitaradar`,
-    description: `${m.name}${m.party ? ` (${m.party})` : ""} ${m.claims || 0} ellenőrzött állítása ` +
+    description: `${m.name}${mp ? (m.party ? ` (${m.party})` : "") : ` (${roleOf(m)})`} ${m.claims || 0} ellenőrzött állítása ` +
       `${m.speeches || 0} országgyűlési felszólalásából: ${t.true} igaz, ${t.false} hamis, ` +
       `${t.unverifiable} nem ellenőrizhető, ${t.fallacy} hibás érvelés.`,
     path: `mp.html?id=${encodeURIComponent(id)}`,
@@ -391,6 +396,6 @@ load().catch((e) => {
   $("mp-name").textContent = "Nem sikerült betölteni";
   const p = el("p", "empty");
   $("mp-name").after(p);
-  loadFailed(p, "a képviselő adatai most nem tölthetők be");
+  loadFailed(p, "az adatok most nem tölthetők be");  // an MP or not: the document did not come
   console.warn(e);
 });

@@ -257,12 +257,13 @@ function sidebar(dayList, sections) {
   prev.addEventListener("click", () => { month = months[months.indexOf(month) - 1]; drawMonth(); });
   next.addEventListener("click", () => { month = months[months.indexOf(month) + 1]; drawMonth(); });
 
-  // the filter: an MP's name (any part of it, accents or not), and the parties (any of the ones pressed)
+  // the filter: a speaker's name (any part of it, accents or not; ministers and other non-MPs too), and the parties
+  // (any of the ones pressed)
   const filter = el("section", "arch-box arch-filter");
   const field = el("input", "field");
   field.type = "search";
-  field.placeholder = "Képviselő neve…";
-  field.setAttribute("aria-label", "Szűrés képviselő nevére");
+  field.placeholder = "Felszólaló neve…";
+  field.setAttribute("aria-label", "Szűrés felszólaló nevére");
   const chips = el("div", "arch-chips");
   const parties = new Map();
   for (const d of dayList) for (const li of d.items) for (const p of new Set(li.searchable.map((s) => s.party).filter(Boolean))) {
