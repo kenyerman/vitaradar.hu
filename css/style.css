@@ -3004,8 +3004,15 @@ html:not([data-loaded]) #mps:empty { background-image: url("data:image/svg+xml,%
    the Patreon button and where the money goes (the header's Támogatás is right above), the other pages (the header has
    them) and the long note stay on the other pages. */
 @media (min-width: 861px) {
-  body:is(.m-live, .m-watch) > .site-footer { display: flex; flex: none; align-items: center; gap: 0 22px; height: 32px;
-    padding: 0 16px; font-size: 11px; line-height: 1.4; white-space: nowrap; overflow: hidden; }
+  body:is(.m-live, .m-watch) > .site-footer { --fg: 40px; display: flex; flex: none; align-items: center; gap: 0 var(--fg);
+    height: 32px; padding: 0 16px; font-size: 11px; line-height: 1.4; white-space: nowrap; overflow: hidden; }
+  /* its groups set apart: a thin line halfway between them (the copyright and the recording's source are one group, the
+     impresszum stands at the right by itself, so neither has one before it) */
+  body:is(.m-live, .m-watch) .site-footer :is(.footer-top > :nth-child(3), .footer-top > .footer-social, .footer-source) {
+    position: relative; }
+  body:is(.m-live, .m-watch) .site-footer :is(.footer-top > :nth-child(3), .footer-top > .footer-social, .footer-source)::before {
+    content: ""; position: absolute; top: 50%; left: calc(var(--fg) / -2); width: 1px; height: 14px; margin-top: -7px;
+    background: rgba(138, 158, 148, .45); }  /* the muted grey, half strength */
   body:is(.m-live, .m-watch) > .site-footer > .wrap { display: contents; }
   body:is(.m-live, .m-watch) .site-footer :is(.footer-about, .foot-more) { display: none; }
   body:is(.m-live, .m-watch) .footer-top > * { display: flex; align-items: center; gap: 10px; }
@@ -3019,19 +3026,23 @@ html:not([data-loaded]) #mps:empty { background-image: url("data:image/svg+xml,%
   body:is(.m-live, .m-watch) .footer-top > nav[aria-label="Oldalak"] a[aria-current] { color: #e9f2ed; }
   body:is(.m-live, .m-watch) .footer-bottom { display: contents; }
   body:is(.m-live, .m-watch) .footer-copy { order: 1; color: var(--green); }
-  body:is(.m-live, .m-watch) .footer-note { order: 2; flex-basis: auto; color: var(--muted); }
+  body:is(.m-live, .m-watch) .footer-note { order: 2; flex-basis: auto; margin-left: calc(14px - var(--fg)); color: var(--muted); }
   body:is(.m-live, .m-watch) .footer-top > :nth-child(3) { order: 3; }  /* the contact */
   body:is(.m-live, .m-watch) .footer-top > .footer-social { order: 4; }
   body:is(.m-live, .m-watch) .footer-top > nav[aria-label="Oldalak"] { order: 5; margin-left: auto; }
   body:is(.m-live, .m-watch) .footer-source { order: 6; margin-left: 0; color: var(--muted); }
 }
-/* still one line in a narrower window: the labels go, then Vitaradar elsewhere (the other pages' footers have it). As
-   icons it takes 115px, half the words' room, so it stays down to 890px (it went below 1010px as words) */
+/* still one line in a narrower window: the groups come closer (40px apart, then 28px, then 22px below 1010px), the
+   labels go, then Vitaradar elsewhere (the other pages' footers have it). As icons it takes 115px, half the words'
+   room, so it stays down to 900px (it went below 1010px as words) */
 @media (min-width: 861px) and (max-width: 1289px) {
-  body:is(.m-live, .m-watch) > .site-footer { gap: 0 16px; }
+  body:is(.m-live, .m-watch) > .site-footer { --fg: 28px; }
   body:is(.m-live, .m-watch) .site-footer .footer-h { display: none; }
 }
-@media (min-width: 861px) and (max-width: 889px) {
+@media (min-width: 861px) and (max-width: 1009px) {
+  body:is(.m-live, .m-watch) > .site-footer { --fg: 22px; }
+}
+@media (min-width: 861px) and (max-width: 899px) {
   body:is(.m-live, .m-watch) .footer-top > .footer-social { display: none; }
 }
 /* the wordmark and the cookie bar's text: the phones' sizes on every width */
