@@ -3160,6 +3160,9 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
   .m-pull:focus-visible::before { outline: 1px solid var(--green); outline-offset: 2px; }
   /* today's agenda's line above the tabs (js/mobile.js agendaPanel): it moves with them, so the pull sits on its top edge */
   .m-live .m-top:has(> .m-agenda-now:not([hidden])) .m-pull { top: -61px; }
+  /* today's agenda open: the one handle is on its top edge (the tabs' bar has no height there): up, the line and the
+     agenda go over the video; down, the agenda goes (js/mobile.js agendaPanel) */
+  body.m-live.m-agenda-open .m-top:has(> .m-agenda-now) > .m-tabs .m-pull { top: -21px; }
   .m-live .m-top:has(> .m-strip.m-tally-open) .m-pull { visibility: hidden; }  /* the speaker's counts dropped down over it */
 
   body.m-pulled .m-top { overflow: hidden; }  /* the video under the panels never shows past their foot */
@@ -3281,7 +3284,6 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
 .m-agenda-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; }
 .m-agenda .ag-head { position: sticky; top: 0; z-index: 2; }
-.m-agenda-grab { display: none; }
 @media (max-width: 860px) {
   .m-live .m-agenda { flex: 1; margin: 0 -16px; touch-action: pan-y; }  /* its scroll, and the pull down; never a zoom */
   body.m-agenda-open .m-top > .m-ai, body.m-agenda-open main > :is(.below, .m-chat-slot, .m-game-slot) { display: none; }
@@ -3289,13 +3291,6 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
      as ever, so the panels (the agenda now) are still pulled up and down over the video */
   body.m-agenda-open .m-top > .m-tabs { border-top: 0; }
   body.m-agenda-open .m-tabs > .m-tablist, body.m-agenda-open .m-tabs::after { display: none; }
-  /* the agenda's handle (js/mobile.js agendaPanel): the pull handle's pill on its top edge; pulled down, the agenda goes */
-  .m-live .m-agenda-grab { display: block; flex: none; position: relative; width: 100%; height: 24px; margin: 0; padding: 0;
-    background: var(--panel-solid); border: 0; cursor: grab; touch-action: none; }
-  .m-agenda-grab::before { content: ""; box-sizing: border-box; position: absolute; top: 4px; left: 50%; width: 48px; height: 18px;
-    margin-left: -24px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 9px; }
-  .m-agenda-grab::after { content: ""; position: absolute; top: 11.5px; left: 50%; width: 22px; height: 3px; margin-left: -11px;
-    border-radius: 2px; background: rgba(213, 224, 218, .55); }
 }
 @media (min-width: 861px) {
   .m-live .m-top > .m-agenda-now { min-height: 40px; height: 40px; padding: 0 var(--d-pad); border: 1px solid var(--line-dim); }
