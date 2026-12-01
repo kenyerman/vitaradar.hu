@@ -78,8 +78,13 @@ function menuParts(moves) {
   };
   line(link("mailto:help@vitaradar.hu", "help@vitaradar.hu"),
     link("https://github.com/kenyerman/vitaradar.hu/issues", "hibakövető (GitHub)", true));
-  const social = [...document.querySelectorAll(".site-footer .footer-social a")];  // Facebook, GitHub, … as in the footer
-  if (social.length) line(...social.map((a) => link(a.href, a.textContent, true)));
+  // Facebook, GitHub, …: the footer's icons as they are (the glyph, its name, a new tab), in a row of their own
+  const social = [...document.querySelectorAll(".site-footer .footer-social a")];
+  if (social.length) {
+    const row = el("p", "m-menu-social");
+    row.append(...social.map((a) => a.cloneNode(true)));
+    foot.append(row);
+  }
   const year = document.getElementById("year")?.textContent || String(new Date().getFullYear());
   const source = document.querySelector('.site-footer .footer-row a[href*="github.com"]');
   line(`© ${year} vitaradar.hu`, "Felvétel: Országgyűlés", ...(source ? [link(source.href, "forráskód a GitHubon", true)] : []));

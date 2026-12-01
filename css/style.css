@@ -1442,6 +1442,13 @@ html[data-acct="reg"] .tagline { display: none; }  /* "Regisztráció befejezés
     font: 400 12px/1.6 var(--sans); }
   .m-menu-foot p { margin: 0; }
   .m-menu-foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+  /* Vitaradar elsewhere: the footer's icons, each a 44px tap target, the first one's glyph lined up with the text */
+  .m-menu-foot .m-menu-social { display: flex; flex-wrap: wrap; margin: 2px 0 2px -13px; }
+  .m-menu-social a { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+    color: var(--muted); text-decoration: none; }
+  .m-menu-social a:is(:hover, :focus-visible, :active) { color: var(--green); }
+  .m-menu-social a:focus-visible { outline: 1px solid var(--green); outline-offset: -4px; }
+  .m-menu-social .soc-ico { width: 20px; height: 20px; }
   .site-footer { display: none; }  /* phones: what it holds is in the menu */
   .m-live .support-line { display: none; }  /* the header's heart and the menu's button stand for it */
 }
@@ -2976,6 +2983,14 @@ html:not([data-loaded]) #mps:empty { background-image: url("data:image/svg+xml,%
 .footer-top ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .footer-top li a { display: inline-block; padding: 4px 0; color: #e9f2ed; font: 400 13px/1.3 var(--sans); }  /* 25px tall */
 .footer-top li a:is(:hover, :focus-visible), .footer-top li a[aria-current="page"] { color: var(--green); }
+/* Vitaradar elsewhere: the brand glyphs in a row, muted, green on hover and focus (each link names itself: aria-label,
+   title). 36px squares here, 24px in the video pages' line, 44px in the phone menu */
+.soc-ico { display: block; width: 18px; height: 18px; fill: currentColor; }
+.footer-top ul.footer-icons { display: flex; gap: 2px; margin-left: -9px; }
+.footer-top .footer-icons li a { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+  padding: 0; color: var(--muted); }
+.footer-top .footer-icons li a:is(:hover, :focus-visible) { color: var(--green); }
+.footer-top .footer-icons li a:focus-visible { outline: 1px solid var(--green); outline-offset: -2px; }
 .site-footer > .footer-bottom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; padding-top: 14px;
   padding-bottom: 18px; border-top: 1px solid var(--line-dim); color: var(--muted); font: 400 11.5px/1.5 var(--sans); }
 .footer-bottom :is(.footer-copy, .footer-source) { font-family: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace; }
@@ -2997,6 +3012,9 @@ html:not([data-loaded]) #mps:empty { background-image: url("data:image/svg+xml,%
   body:is(.m-live, .m-watch) .footer-top .footer-h { margin: 0; font-size: 10px; }
   body:is(.m-live, .m-watch) .footer-top ul { display: flex; gap: 0 12px; }
   body:is(.m-live, .m-watch) .footer-top li a { padding: 2px 0; font-size: 11px; }
+  body:is(.m-live, .m-watch) .footer-top ul.footer-icons { gap: 0; margin-left: -5px; }
+  body:is(.m-live, .m-watch) .footer-top .footer-icons li a { width: 24px; height: 24px; padding: 0; }
+  body:is(.m-live, .m-watch) .footer-icons .soc-ico { width: 14px; height: 14px; }
   body:is(.m-live, .m-watch) .footer-top > nav[aria-label="Oldalak"] :is(.footer-h, li:not(:last-child)) { display: none; }
   body:is(.m-live, .m-watch) .footer-top > nav[aria-label="Oldalak"] a[aria-current] { color: #e9f2ed; }
   body:is(.m-live, .m-watch) .footer-bottom { display: contents; }
@@ -3007,12 +3025,13 @@ html:not([data-loaded]) #mps:empty { background-image: url("data:image/svg+xml,%
   body:is(.m-live, .m-watch) .footer-top > nav[aria-label="Oldalak"] { order: 5; margin-left: auto; }
   body:is(.m-live, .m-watch) .footer-source { order: 6; margin-left: 0; color: var(--muted); }
 }
-/* still one line in a narrower window: the labels go, then Vitaradar elsewhere (the other pages' footers have it) */
+/* still one line in a narrower window: the labels go, then Vitaradar elsewhere (the other pages' footers have it). As
+   icons it takes 115px, half the words' room, so it stays down to 890px (it went below 1010px as words) */
 @media (min-width: 861px) and (max-width: 1289px) {
   body:is(.m-live, .m-watch) > .site-footer { gap: 0 16px; }
   body:is(.m-live, .m-watch) .site-footer .footer-h { display: none; }
 }
-@media (min-width: 861px) and (max-width: 1009px) {
+@media (min-width: 861px) and (max-width: 889px) {
   body:is(.m-live, .m-watch) .footer-top > .footer-social { display: none; }
 }
 /* the wordmark and the cookie bar's text: the phones' sizes on every width */
