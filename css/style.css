@@ -3160,9 +3160,6 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
   .m-pull:focus-visible::before { outline: 1px solid var(--green); outline-offset: 2px; }
   /* today's agenda's line above the tabs (js/mobile.js agendaPanel): it moves with them, so the pull sits on its top edge */
   .m-live .m-top:has(> .m-agenda-now:not([hidden])) .m-pull { top: -61px; }
-  /* today's agenda open: the one handle is on its top edge (the tabs' bar has no height there): up, the line and the
-     agenda go over the video; down, the agenda goes (js/mobile.js agendaPanel) */
-  body.m-live.m-agenda-open .m-top:has(> .m-agenda-now) > .m-tabs .m-pull { top: -21px; }
   .m-live .m-top:has(> .m-strip:is(.m-tally-open, .m-tally-closing)) .m-pull { visibility: hidden; }  /* the speaker's counts dropped down over it */
 
   body.m-pulled .m-top { overflow: hidden; }  /* the video under the panels never shows past their foot */
@@ -3174,13 +3171,11 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
   body.m-pulled.m-drag .m-top { overflow: visible; }
   body.m-pulled.m-drag .m-top > .m-strip { display: flex; position: absolute; left: 0; right: 0; z-index: 0;
     top: calc(var(--m-vtop, 0px) + var(--m-vh, 0px)); }
-  body.m-drag .m-top > :not(.stage, .player, .m-strip), body.m-drag main > :is(.below, .m-chat-slot, .m-game-slot, .m-agenda) {
+  body.m-drag .m-top > :not(.stage, .player, .m-strip), body.m-drag main > :is(.below, .m-chat-slot, .m-game-slot) {
     will-change: transform; }
   /* the block's 1px foot (its border) stays where the layout has it while the parts move: the tabs and the notice carry
      a line of its colour under them, or the video showed through that pixel between them and the panel */
   body.m-drag .m-top > :is(.m-tabs, .m-ai) { box-shadow: 0 1px 0 color-mix(in srgb, #3df082 20%, var(--bg)); }
-  /* today's agenda open: the tabs' bar has no height (and so no line), the agenda's line carries it */
-  body.m-drag.m-agenda-open .m-top > .m-agenda-now { box-shadow: 0 1px 0 color-mix(in srgb, #3df082 20%, var(--bg)); }
   body.m-pulled .m-audio { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; margin: 0; padding: 0 14px;
     background: #0f1814; border: 0; border-bottom: 1px solid var(--line-dim); color: #8af5b4; font: 700 10.5px/1 var(--display);
     letter-spacing: 1.2px; text-align: left; text-transform: uppercase; cursor: pointer; }
@@ -3280,17 +3275,28 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
 .m-agenda { display: none; }
 body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height: 0; background: var(--bg); }
 .m-agenda:focus { outline: none; }
-.m-agenda-head { display: none; }
+.m-agenda-head, .m-agenda-grab { display: none; }
+.m-agenda-title { margin: 0; color: #e9f2ed; font: 700 15px/1.2 var(--display); letter-spacing: 1.2px; text-transform: uppercase; }
+.m-agenda-x { width: 38px; height: 38px; padding: 0; background: transparent; border: 1px solid var(--line); color: var(--green);
+  font: 400 20px/1 var(--sans); cursor: pointer; }
+.m-agenda-x:is(:hover, :focus-visible) { border-color: var(--green); box-shadow: var(--glow); outline: none; }
 .m-agenda-body { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch; }
 .m-agenda .ag-head { position: sticky; top: 0; z-index: 2; }
 @media (max-width: 860px) {
-  .m-live .m-agenda { flex: 1; margin: 0 -16px; touch-action: pan-y; }  /* its scroll, and the pull down; never a zoom */
-  body.m-agenda-open .m-top > .m-ai, body.m-agenda-open main > :is(.below, .m-chat-slot, .m-game-slot) { display: none; }
-  /* the tabs go, their bar stays, with no height: it holds the pull handle (js/mobile.js pullUp), on the line's top edge
-     as ever, so the panels (the agenda now) are still pulled up and down over the video */
-  body.m-agenda-open .m-top > .m-tabs { border-top: 0; }
-  body.m-agenda-open .m-tabs > .m-tablist, body.m-agenda-open .m-tabs::after { display: none; }
+  /* a sheet of its own, as the menu is: right below the video (never over it; below the header with the panels pulled
+     up), over the speaker's head, the line, the tabs and their panel */
+  .m-live .m-agenda { position: fixed; z-index: 35; left: 0; right: 0; top: var(--m-menu, var(--m-hdr, 0px)); bottom: 0; margin: 0;
+    border-top: 1px solid var(--line); box-shadow: 0 -12px 32px rgba(0, 0, 0, .5); touch-action: pan-y; }  /* never a zoom */
+  /* its head: the name, its handle in the middle (drawn as the panels' pull handle), the ×; pulled down, it goes */
+  .m-live .m-agenda-head { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
+    gap: 8px; min-height: 48px; padding: 4px 8px 4px 14px; background: var(--panel-solid); border-bottom: 1px solid var(--line-dim);
+    touch-action: none; cursor: grab; }
+  .m-live .m-agenda-grab { display: block; position: relative; box-sizing: border-box; width: 48px; height: 18px;
+    background: var(--panel-solid); border: 1px solid var(--line); border-radius: 9px; }
+  .m-live .m-agenda-grab::after { content: ""; position: absolute; top: 6.5px; left: 12px; width: 22px; height: 3px; border-radius: 2px;
+    background: rgba(213, 224, 218, .55); }
+  .m-live .m-agenda-x { justify-self: end; }
 }
 @media (min-width: 861px) {
   .m-live .m-top > .m-agenda-now { min-height: 40px; height: 40px; padding: 0 var(--d-pad); border: 1px solid var(--line-dim); }
@@ -3301,24 +3307,20 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
     box-shadow: -18px 0 40px rgba(0, 0, 0, .5); }
   .m-agenda-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px;
     padding: 6px 10px 6px var(--d-pad); border-bottom: 1px solid var(--line-dim); background: var(--panel-solid); }
-  .m-agenda-title { margin: 0; color: #e9f2ed; font: 700 15px/1.2 var(--display); letter-spacing: 1.2px; text-transform: uppercase; }
-  .m-agenda-x { width: 38px; height: 38px; padding: 0; background: transparent; border: 1px solid var(--line); color: var(--green);
-    font: 400 20px/1 var(--sans); cursor: pointer; }
-  .m-agenda-x:is(:hover, :focus-visible) { border-color: var(--green); box-shadow: var(--glow); outline: none; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  @media (max-width: 860px) { body.m-agenda-open .m-agenda { animation: m-up .38s var(--m-out); } }
+  /* the agenda comes up as the menu does (and goes back down, speeding up: js/mobile.js agendaPanel) */
+  @media (max-width: 860px) { body.m-agenda-open .m-agenda { animation: m-up .42s var(--m-out); } }
   @media (min-width: 861px) { body.m-agenda-open .d-side > .m-agenda { animation: ag-in .3s var(--m-out); } }
   @keyframes ag-in { from { opacity: 0; transform: translateX(32px); } }
-  /* the speaker's counts: they unfold down from the speaker's head, its shadow growing with them, and the figures come
-     up one after another (--i, js/mobile.js tallyDrop), each stamped in; closed, they fold back up into the head */
-  @keyframes m-unfold { from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); box-shadow: 0 0 0 rgba(0, 0, 0, 0); } }
-  @keyframes m-fold { to { clip-path: inset(0 0 100% 0); transform: translateY(-10px); } }
-  .m-live .m-strip.m-tally-open .m-speech-tally { animation: m-unfold .36s var(--m-out); }
-  @keyframes m-cell { from { opacity: 0; transform: translateY(12px); } }
-  .m-live .m-strip.m-tally-open .m-speech-tally > div { animation: m-cell .4s var(--m-out) calc(60ms + var(--i, 0) * 30ms) backwards; }
-  .m-live .m-strip.m-tally-open .m-speech-tally dd { animation: m-stamp .38s var(--m-out) calc(140ms + var(--i, 0) * 30ms) backwards; }
-  .m-live .m-strip.m-tally-closing .m-speech-tally { pointer-events: none; animation: m-fold .2s cubic-bezier(.55, 0, .75, .2) forwards; }
+  /* the speaker's counts: the menu's motion the other way round. They come down out of the speaker's head (cut at its
+     foot, never over it or the video), the figures sliding in one after another as the menu's pages do (--i, js/mobile.js
+     tallyDrop); closed, they go back up into it, speeding up, as the menu goes back down */
+  @keyframes m-drop { from { transform: translateY(-100%); clip-path: inset(100% 0 -48px 0); } to { clip-path: inset(0 0 -48px 0); } }
+  @keyframes m-lift { from { clip-path: inset(0 0 -48px 0); } to { transform: translateY(-100%); clip-path: inset(100% 0 -48px 0); } }
+  .m-live .m-strip.m-tally-open .m-speech-tally { animation: m-drop .42s var(--m-out); }
+  .m-live .m-strip.m-tally-open .m-speech-tally > div { animation: m-from-left .45s var(--m-out) calc(.12s + var(--i, 0) * 40ms) backwards; }
+  .m-live .m-strip.m-tally-closing .m-speech-tally { pointer-events: none; animation: m-lift .3s cubic-bezier(.55, 0, .75, .2) forwards; }
 }
 .ag { display: flex; flex-direction: column; gap: 0; padding: 0 0 24px; }
 .ag-empty { margin: 0; padding: 18px 14px; color: var(--muted); font-size: 12px; letter-spacing: .5px; }

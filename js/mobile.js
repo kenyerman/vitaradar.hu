@@ -979,7 +979,7 @@ function pullUp(top, player, remeasure) {
   const isUp = () => document.body.classList.contains("m-pulled");
   const label = () => pull.setAttribute("aria-label",
     isUp() ? "A videó vissza" : "A panelek fel: a videó nem látszik, a hangja szól tovább");
-  const panels = () => [...document.querySelectorAll("main > .below, main > .m-chat-slot, main > .m-game-slot, main > .m-agenda")];
+  const panels = () => [...document.querySelectorAll("main > .below, main > .m-chat-slot, main > .m-game-slot")];
   const set = (up) => {
     if ((up && !PHONE.matches) || up === isUp()) return;
     const parts = [...top.children, ...panels()].filter((p) => p.getClientRects().length);
@@ -1094,8 +1094,6 @@ function pullUp(top, player, remeasure) {
       if (touch.from !== "top" && (touch.from.scrollTop > 0 || dy < -4)) { touch = null; return; }  // a scroll
       if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx) * 1.2) { if (Math.abs(dx) > 16) touch = null; return; }
       if (touch.from !== "top" && dy < 0) return;
-      // today's agenda open, the panels down: the handle pulled down shuts the agenda (agendaPanel), not this
-      if (touch.from === "top" && dy > 0 && !isUp() && document.body.classList.contains("m-agenda-open")) { touch = null; return; }
       if (!begin()) { touch = null; return; }
       touch.live = true;
       touch.y0 = drag.y;
@@ -1124,13 +1122,12 @@ function pullUp(top, player, remeasure) {
 
 // Today's agenda (js/agenda.js, which app.js mounts in #m-agenda), with no tab of its own. A line under the strip says
 // where the sitting is (app.js fills it, js/agenda.js nowLine; hidden on a day with no sitting) and opens it; so does
-// the empty player's "Teljes napirend" (the vr-agenda-open event). Phones: it comes up from the bottom in place of the
-// tabs and their panel, under the line, which then closes it (its › turns into a ×). One handle for both pulls: the
-// panels' pull handle (pullUp) moves to the agenda's top edge; pulled up, it takes the line and the agenda up over the
-// video, as it does the tabs; pulled down, the agenda follows the finger and goes back down, as the profile editor's
-// sheet does (js/account.js). So does a pull down on the agenda's head, or on its top, not scrolled. Nothing is drawn over the video (Twitch pauses an embed that is covered). Wider screens: over the
-// sidebar, with a head of its own and its ×; the video and the strip stay as they are. Esc closes it too. It opens on
-// the item under way.
+// the empty player's "Teljes napirend" (the vr-agenda-open event). Phones: a sheet of its own, as the menu is: right
+// below the video (never over it), over the speaker's head, the line, the tabs and their panel, coming up from the
+// bottom and going back down. It has a handle of its own, as the panels' pull handle is (pullUp), and works on its own:
+// pulled down by its handle or its head (or from its top, not scrolled), it follows the finger and goes, or slides
+// back if let go early, as the profile editor's sheet does (js/account.js); its × and Esc close it too. Wider screens:
+// over the sidebar, with its head and ×; the video and the strip stay as they are. It opens on the item under way.
 let closeAgenda = () => {};
 function agendaPanel(strip) {
   const line = el("button", "m-agenda-now");
@@ -1145,24 +1142,22 @@ function agendaPanel(strip) {
   panel.id = "m-agenda-panel";
   panel.tabIndex = -1;  // it takes the focus when it opens: Tab goes on from it, Esc closes it
   panel.setAttribute("aria-label", "A mai napirend");
-  const head = el("div", "m-agenda-head");  // wider screens (phones: the line above is its head)
+  const head = el("div", "m-agenda-head");
   const title = el("h2", "m-agenda-title");
   title.textContent = "Napirend";
+  const grab = el("span", "m-agenda-grab");  // phones: its handle (the head is what is pulled)
+  grab.setAttribute("aria-hidden", "true");
   const x = el("button", "m-agenda-x");
   x.type = "button";
   x.textContent = "×";
   x.setAttribute("aria-label", "A napirend bezárása");
-  head.append(title, x);
+  head.append(title, grab, x);
   const body = el("div", "m-agenda-body");
   body.id = "m-agenda";
   panel.append(head, body);
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const isOpen = () => document.body.classList.contains("m-agenda-open");
-  // what moves when the agenda is pulled down: the agenda, and the tabs' bar (no height while it is open) with the pull
-  // handle on it, so the handle stays on the agenda's edge under the finger
-  const moving = () => [panel, document.querySelector(".m-top > .m-tabs")].filter(Boolean);
-  const place = (y) => { for (const m of moving()) m.style.transform = y ? `translateY(${y}px)` : ""; };
   // the item under way at the top, under the agenda's own head (it stays on top as the agenda scrolls)
   const toNow = () => {
     body.scrollTop = 0;
@@ -1182,31 +1177,27 @@ function agendaPanel(strip) {
   };
   const close = (focusLine) => {
     if (!isOpen()) return;
-    for (const m of moving()) for (const a of m.getAnimations()) if (!a.animationName) a.cancel();  // ours, not css's
     for (const a of panel.getAnimations()) a.cancel();
-    place(0);
+    panel.style.transform = "";
     const inside = panel.contains(document.activeElement);
     document.body.classList.remove("m-agenda-open");
     line.setAttribute("aria-expanded", "false");
     if (focusLine && inside && !line.hidden) line.focus({ preventScroll: true });
   };
-  // closed with a tap, Esc or the ×: it goes back where it came from first (down on phones, to the right over the
-  // sidebar), from where it is (`from` px down: pulled)
+  // closed with a tap, Esc or the ×: it goes back where it came from first (down on phones, speeding up as the menu
+  // does; to the right over the sidebar), from where it is (`from` px down: pulled)
   const shut = (from = 0) => {
     if (!isOpen()) return;
     if (calm.matches) { close(true); return; }
     const phone = PHONE.matches;
-    const away = { duration: phone ? 220 : 160, easing: "ease-in", fill: "forwards" };
     const a = panel.animate(phone
-      ? [{ transform: `translateY(${from}px)` }, { transform: `translateY(${panel.offsetHeight + 24}px)` }]
-      : [{ transform: "none", opacity: 1 }, { transform: "translateX(32px)", opacity: 0 }], away);
-    if (phone && from) {  // pulled: the handle goes on down with it (it is back on the line once the agenda is shut)
-      for (const m of moving().slice(1)) m.animate([{ transform: `translateY(${from}px)` }, { transform: `translateY(${panel.offsetHeight + 24}px)` }], away);
-    }
+      ? [{ transform: `translateY(${from}px)` }, { transform: "translateY(100%)" }]
+      : [{ transform: "none", opacity: 1 }, { transform: "translateX(32px)", opacity: 0 }],
+    { duration: phone ? 300 : 160, easing: phone ? "cubic-bezier(.55, 0, .75, .2)" : "ease-in", fill: "forwards" });
     let done = false;
     const end = () => { if (!done) { done = true; close(true); } };
     a.finished.then(end, () => {});  // cancelled: opened again meanwhile
-    setTimeout(() => { if (a.playState !== "idle") end(); }, 400);  // a page in the background draws no frames
+    setTimeout(() => { if (a.playState !== "idle") end(); }, 500);  // a page in the background draws no frames
   };
   closeAgenda = () => close(false);
   line.addEventListener("click", () => (isOpen() ? shut() : open()));
@@ -1215,23 +1206,19 @@ function agendaPanel(strip) {
   addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen() && !e.defaultPrevented) shut(); });
   PHONE.addEventListener("change", () => close(false));  // it moves between the page and the sidebar: shut, not moving
 
-  // phones: pulled down, from its head (or its top, not scrolled) or by the pull handle on its edge. The handle pulled
-  // up is pullUp's (the panels over the video), and so is the handle while the panels are up.
+  // phones: pulled down
   let t = null;  // { x, y, live, dy, head, track }
-  addEventListener("touchstart", (e) => {
+  panel.addEventListener("touchstart", (e) => {
     t = null;
-    if (!PHONE.matches || e.touches.length !== 1 || !isOpen()) return;
-    const handle = e.target.closest?.(".m-pull");
-    if (!handle && !panel.contains(e.target)) return;
-    if (handle && document.body.classList.contains("m-pulled")) return;
+    if (!PHONE.matches || e.touches.length !== 1 || !isOpen() || e.target.closest?.(".m-agenda-x")) return;
     const p = e.touches[0];
-    t = { x: p.clientX, y: p.clientY, live: false, dy: 0, head: Boolean(handle || e.target.closest?.(".ag-head")), track: [] };
+    t = { x: p.clientX, y: p.clientY, live: false, dy: 0, head: Boolean(e.target.closest?.(".m-agenda-head, .ag-head")), track: [] };
   }, { passive: true });
-  addEventListener("touchmove", (e) => {
+  panel.addEventListener("touchmove", (e) => {
     if (!t) return;
     const p = e.touches[0], dx = p.clientX - t.x, dy = p.clientY - t.y;
     if (!t.live) {
-      if ((!t.head && body.scrollTop > 0) || dy < -4) { t = null; return; }  // the agenda's own scroll, or the handle up
+      if ((!t.head && body.scrollTop > 0) || dy < -4) { t = null; return; }  // the agenda's own scroll
       if (dy < 8 || dy < Math.abs(dx)) { if (Math.abs(dx) > 16) t = null; return; }
       t.live = true;
       t.y = p.clientY;  // it follows from here: no jump by the distance it took to tell a drag
@@ -1239,7 +1226,7 @@ function agendaPanel(strip) {
     }
     if (e.cancelable) e.preventDefault();  // the agenda does not scroll (or bounce) meanwhile
     t.dy = Math.max(0, p.clientY - t.y);
-    place(t.dy);
+    panel.style.transform = t.dy ? `translateY(${t.dy}px)` : "";
     t.track.push([e.timeStamp, t.dy]);
     if (t.track.length > 6) t.track.shift();
   }, { passive: false });
@@ -1253,15 +1240,13 @@ function agendaPanel(strip) {
     const [t0, y0] = recent[0], [t1, y1] = recent[recent.length - 1];
     const v = t1 > t0 && e.timeStamp - last[0] < 80 ? (y1 - y0) / (t1 - t0) : 0;  // px per ms, down positive
     if (v > 0.35 || (v > -0.35 && s.dy > panel.offsetHeight / 3)) { shut(s.dy); return; }
-    place(0);
+    panel.style.transform = "";
     if (s.dy && !calm.matches) {
-      for (const m of moving()) {
-        m.animate([{ transform: `translateY(${s.dy}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.22, 1, .36, 1)" });
-      }
+      panel.animate([{ transform: `translateY(${s.dy}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.22, 1, .36, 1)" });
     }
   };
-  addEventListener("touchend", lift, { passive: true });
-  addEventListener("touchcancel", lift, { passive: true });
+  panel.addEventListener("touchend", lift, { passive: true });
+  panel.addEventListener("touchcancel", lift, { passive: true });
   return panel;
 }
 
