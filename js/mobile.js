@@ -1248,6 +1248,49 @@ function agendaPanel(strip) {
   return panel;
 }
 
+// Phones, live page: the speech's counts drop down from the speaker's head. Its right end (the ›, where the speaker's
+// page was: the name is that link) shows how many of the speech's statements were checked and a ▾; a tap on it drops
+// the counts over what is below the strip (never over the video), another tap, a tap anywhere else or Esc folds them
+// back. Folded, they take no room: the panels below get it.
+function tallyDrop(strip, tally) {
+  if (!tally) return;
+  tally.id ||= "m-speech-tally";
+  const b = el("button", "m-tally-btn");
+  b.type = "button";
+  b.setAttribute("aria-controls", tally.id);
+  b.setAttribute("aria-expanded", "false");
+  const n = el("span", "m-tally-n");
+  b.append(n);  // the ▾ is css's
+  strip.append(b);  // made once, with the page: nothing clickable appears under a finger
+  let last = -1;
+  const sync = () => {
+    const total = [...tally.querySelectorAll("dd")].reduce((a, dd) => a + (Number(dd.textContent) || 0), 0);
+    if (total === last) return;
+    if (last >= 0 && total > last && !strip.classList.contains("m-tally-open")) {  // a new one, while folded: its figure blinks
+      n.classList.remove("m-bump");
+      void n.offsetWidth;
+      n.classList.add("m-bump");
+    }
+    last = total;
+    n.textContent = String(total);
+    b.setAttribute("aria-label", `A felszólalás mérlege: ${total} ellenőrzött állítás`);
+  };
+  n.addEventListener("animationend", () => n.classList.remove("m-bump"));
+  new MutationObserver(sync).observe(tally, { childList: true, characterData: true, subtree: true });
+  sync();
+  const isOpen = () => strip.classList.contains("m-tally-open");
+  const set = (open) => {
+    if (open === isOpen()) return;
+    strip.classList.toggle("m-tally-open", open);
+    b.setAttribute("aria-expanded", String(open));
+  };
+  b.addEventListener("click", () => set(!isOpen()));
+  addEventListener("pointerdown", (e) => { if (isOpen() && !b.contains(e.target) && !tally.contains(e.target)) set(false); },
+    { capture: true, passive: true });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+  PHONE.addEventListener("change", () => set(false));
+}
+
 function mountApp(page) {
   const main = document.querySelector("main");
   const player = document.querySelector(page === "live" ? "#stage" : "main > .player");
@@ -1325,6 +1368,7 @@ function mountApp(page) {
   }
 
   compactFacts(document.getElementById("facts"));
+  if (page === "live") tallyDrop(strip, document.querySelector(".m-speech-tally"));
   if (page === "live") {
     const { bar, ai } = liveTabs(top, slots, followFeed(document.getElementById("facts")));
     for (const node of [bar, ai, document.querySelector("main > .below"), slots.chat, slots.game, slots.agenda]) {

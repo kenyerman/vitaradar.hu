@@ -1375,6 +1375,7 @@ html[data-acct="reg"] .tagline { display: none; }  /* "Regisztráció befejezés
 .m-strip .speaker-party[hidden] + .speaker-role { grid-column: 1 / -1; }
 .m-strip .speaker-party:not([hidden]) + .speaker-role::before { content: "· "; }
 .m-strip .speaker-more { display: none; }
+.m-tally-btn { display: none; }  /* phones only, the live page (below) */
 .m-strip .speaker-more:not([hidden]) { position: absolute; top: 4px; right: 4px; display: grid; place-items: center;
   width: 44px; height: 44px; margin: 0; font-size: 0; text-decoration: none; }
 .m-strip .speaker-more:not([hidden])::after { content: "\203A"; color: var(--green); font: 700 24px/1 var(--display); }
@@ -1386,6 +1387,25 @@ html[data-acct="reg"] .tagline { display: none; }  /* "Regisztráció befejezés
   .m-strip .tally dt { color: var(--muted); font: 600 10px/1.2 var(--display); letter-spacing: .5px; }
   .m-strip .tally dd { margin: 0; font: 700 11px/1.2 var(--display); }
   .m-live .speaker-col { display: none; }  /* its speaker card is in the strip, with the speech's counts */
+  /* the live page: the speech's counts drop down from the speaker's head (js/mobile.js tallyDrop), at a tap on its right
+     end, which shows how many statements were checked and a ▾ (the speaker's page is the name's link) */
+  .m-live .m-strip .speaker-more:not([hidden]) { display: none; }
+  .m-live .m-tally-btn { position: absolute; z-index: 2; top: 4px; right: 4px; display: flex;  /* over the speaker's card */ flex-direction: column; align-items: center;
+    justify-content: center; gap: 1px; width: 44px; height: 44px; padding: 0; background: transparent; border: 0; color: #c5d3cb;
+    cursor: pointer; }
+  .m-live .m-tally-btn::after { content: "\25BE"; color: #9fb2a8; font: 400 15px/1 var(--sans); transition: transform .2s; }
+  .m-live .m-strip.m-tally-open .m-tally-btn::after { transform: rotate(180deg); }
+  .m-tally-n { font: 700 14px/1 var(--display); letter-spacing: .3px; }
+  .m-tally-n.m-bump { animation: m-invert 1s ease-out; }
+  .m-live .m-tally-btn:focus-visible { outline: 1px solid var(--green); outline-offset: -3px; }
+  .m-live .m-strip:has(> .speaker[data-empty="true"]) .m-tally-btn { visibility: hidden; }  /* no speaker: nothing to count */
+  .m-live .m-strip .m-speech-tally { display: none; }
+  .m-live .m-strip.m-tally-open .m-speech-tally { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; padding: 12px 14px 14px; background: var(--panel-solid);
+    border-top: 1px solid var(--line-dim); border-bottom: 1px solid var(--line); box-shadow: 0 16px 32px rgba(0, 0, 0, .65); }
+  .m-live .m-strip.m-tally-open .m-speech-tally div { flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+  .m-live .m-strip.m-tally-open .m-speech-tally dd { order: -1; font-size: 18px; line-height: 1; }
+  .m-live .m-strip.m-tally-open .m-speech-tally dt { max-width: 100%; font-size: 9.5px; line-height: 1.15; text-transform: uppercase; }
 
   /* the menu: a full-width sheet right below the video (never over it), or the header on pages without one: the pages with an arrow each
      ("Élő adás" with a small red dot while live), the account, BETA and the online count, the support button with a red
@@ -3284,6 +3304,7 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
   @media (max-width: 860px) { body.m-agenda-open .m-agenda { animation: m-up .38s var(--m-out); } }
   @media (min-width: 861px) { body.m-agenda-open .d-side > .m-agenda { animation: ag-in .3s var(--m-out); } }
   @keyframes ag-in { from { opacity: 0; transform: translateX(32px); } }
+  .m-live .m-strip.m-tally-open .m-speech-tally { animation: m-fade .18s ease-out; }  /* the speaker's counts dropping down */
 }
 .ag { display: flex; flex-direction: column; gap: 0; padding: 0 0 24px; }
 .ag-empty { margin: 0; padding: 18px 14px; color: var(--muted); font-size: 12px; letter-spacing: .5px; }
