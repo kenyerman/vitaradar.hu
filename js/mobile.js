@@ -1129,9 +1129,10 @@ function pullUp(top, player, remeasure) {
 // panels pulled up). Pulled by its head (down also from its top, not scrolled) it follows the finger and settles at
 // the nearer end, or the one a flick heads for; pulled down past the lower one it goes, as the profile editor's sheet
 // does (js/account.js). A tap on the handle takes it to the other end; its × and Esc close it. Wider screens: over
-// the sidebar, with its head and ×, dropping down from the sidebar's top as the speaker's counts do from the strip
-// (and going back up); the video and the strip stay as they are. It opens on the item under way.
+// the sidebar, with its head and ×, sliding in from the window's right edge (and back out); the video and the strip
+// stay as they are. It opens on the item under way.
 let closeAgenda = () => {};
+let measureTop = () => {};  // mountApp's measure: --m-menu afresh, where the sheet's lower end is (the video's foot)
 function agendaPanel(strip) {
   const line = el("button", "m-agenda-now");
   line.type = "button";
@@ -1148,17 +1149,17 @@ function agendaPanel(strip) {
   const head = el("div", "m-agenda-head");
   const title = el("h2", "m-agenda-title");
   title.textContent = "Napirend";
-  const grab = el("button", "m-agenda-grab");  // phones: its handle (the whole head is pulled)
+  const grab = el("button", "m-agenda-grab");  // phones: its handle, on its top edge (it and the head are pulled)
   grab.type = "button";
   grab.setAttribute("aria-label", "A napirend a videó fölé");
   const x = el("button", "m-agenda-x");
   x.type = "button";
   x.textContent = "×";
   x.setAttribute("aria-label", "A napirend bezárása");
-  head.append(title, grab, x);
+  head.append(title, x);
   const body = el("div", "m-agenda-body");
   body.id = "m-agenda";
-  panel.append(head, body);
+  panel.append(grab, head, body);
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const isOpen = () => document.body.classList.contains("m-agenda-open");
@@ -1174,6 +1175,7 @@ function agendaPanel(strip) {
     if (isOpen()) return;
     for (const a of panel.getAnimations()) a.cancel();  // still going away: back at once
     panel.style.transform = "";
+    measureTop();  // the video's foot as it is now (it can move with nothing resized, and --m-menu stay behind)
     document.body.classList.add("m-agenda-open");
     line.setAttribute("aria-expanded", "true");
     toNow();
@@ -1198,13 +1200,12 @@ function agendaPanel(strip) {
     const phone = PHONE.matches;
     const a = panel.animate(phone
       ? [{ transform: `translateY(${from}px)` }, { transform: "translateY(100%)" }]
-      : [{ transform: "none", clipPath: "inset(0 -48px -48px -48px)" },
-        { transform: "translateY(-100%)", clipPath: "inset(100% -48px -48px -48px)" }],  // back up into the sidebar's top
-    { duration: 300, easing: "cubic-bezier(.55, 0, .75, .2)", fill: "forwards" });
+      : [{ transform: "none" }, { transform: "translateX(100%)" }],  // back out to the window's right edge
+    { duration: phone ? 300 : 420, easing: "cubic-bezier(.55, 0, .75, .2)", fill: "forwards" });
     let done = false;
     const end = () => { if (!done) { done = true; close(true); } };
     a.finished.then(end, () => {});  // cancelled: opened again meanwhile
-    setTimeout(() => { if (a.playState !== "idle") end(); }, 500);  // a page in the background draws no frames
+    setTimeout(() => { if (a.playState !== "idle") end(); }, 600);  // a page in the background draws no frames
   };
   closeAgenda = () => close(false);
   line.addEventListener("click", () => (isOpen() ? shut() : open()));
@@ -1213,15 +1214,18 @@ function agendaPanel(strip) {
   addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen() && !e.defaultPrevented) shut(); });
   PHONE.addEventListener("change", () => close(false));  // it moves between the page and the sidebar: shut, not moving
 
-  // phones: its two ends, as the panels' pull handle has: right below the video (--m-menu, js/mobile.js measure) or up
-  // over it, below the header (body.m-agenda-up)
+  // phones: its two ends, as the panels' pull handle has: below the video (--m-menu, js/mobile.js measure; GAP px
+  // lower, where the top half of the handle on its edge sits, never over the video) or up over it, below the header
+  // (body.m-agenda-up). GAP is css's 10px (.m-live .m-agenda)
+  const GAP = 10;
   const up = (on) => {
     document.body.classList.toggle("m-agenda-up", on);
     grab.setAttribute("aria-label", on ? "A napirend vissza a videó alá" : "A napirend a videó fölé");
   };
   const ends = () => {
+    measureTop();
     const css = getComputedStyle(root);
-    const low = parseFloat(css.getPropertyValue("--m-menu")) || 0;
+    const low = (parseFloat(css.getPropertyValue("--m-menu")) || 0) + GAP;
     return { low, high: Math.min(low, parseFloat(css.getPropertyValue("--m-hdr")) || 0) };
   };
   // its top edge at `top` px: between the ends the sheet grows or shrinks, past the lower one it moves down whole
@@ -1249,7 +1253,8 @@ function agendaPanel(strip) {
     t = null;
     if (!PHONE.matches || e.touches.length !== 1 || !isOpen() || e.target.closest?.(".m-agenda-x")) return;
     const p = e.touches[0];
-    t = { x: p.clientX, y: p.clientY, live: false, head: Boolean(e.target.closest?.(".m-agenda-head, .ag-head")), track: [] };
+    t = { x: p.clientX, y: p.clientY, live: false, head: Boolean(e.target.closest?.(".m-agenda-grab, .m-agenda-head, .ag-head")),
+      track: [] };
   }, { passive: true });
   panel.addEventListener("touchmove", (e) => {
     if (!t) return;
@@ -1455,6 +1460,7 @@ function mountApp(page) {
 
   const remeasure = measure(document.querySelector(".site-header"), top,
     page === "live" ? player.querySelector(".player") : player);
+  measureTop = remeasure;  // agendaPanel's
   pullUp(top, player, remeasure);
   const place = () => { moves.place(); remeasure(); };
   PHONE.addEventListener("change", place);

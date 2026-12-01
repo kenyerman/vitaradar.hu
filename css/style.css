@@ -3285,23 +3285,28 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
   -webkit-overflow-scrolling: touch; }
 .m-agenda .ag-head { position: sticky; top: 0; z-index: 2; }
 @media (max-width: 860px) {
-  /* a sheet of its own, as the menu is: right below the video (never over it; below the header with the panels pulled
-     up), over the speaker's head, the line, the tabs and their panel */
-  .m-live .m-agenda { position: fixed; z-index: 35; left: 0; right: 0; top: var(--m-menu, var(--m-hdr, 0px)); bottom: 0; margin: 0;
-    border-top: 1px solid var(--line); box-shadow: 0 -12px 32px rgba(0, 0, 0, .5); touch-action: pan-y; }  /* never a zoom */
+  /* a sheet of its own, as the menu is: below the video (never over it: 10px below, where its handle's top half sits;
+     below the header with the panels pulled up), over the speaker's head, the line, the tabs and their panel. The 10px
+     is js/mobile.js agendaPanel's GAP */
+  .m-live .m-agenda { position: fixed; z-index: 35; left: 0; right: 0; top: calc(var(--m-menu, var(--m-hdr, 0px)) + 10px); bottom: 0;
+    margin: 0; border-top: 1px solid var(--line); box-shadow: 0 -12px 32px rgba(0, 0, 0, .5); touch-action: pan-y; }  /* never a zoom */
+  /* the 10px between the video and its edge: the page's black, not the speaker's head showing through */
+  .m-live .m-agenda::before { content: ""; position: absolute; left: 0; right: 0; top: -11px; height: 10px; background: var(--bg); }
+  body.m-live.m-agenda-up .m-agenda::before { display: none; }  /* up at the header: nothing over its foot */
   /* its upper end (js/mobile.js agendaPanel): up over the video, below the header, as the panels pulled up */
   body.m-live.m-agenda-up .m-agenda { top: var(--m-hdr, 0px); }
-  /* its head: the name, its handle in the middle (drawn as the panels' pull handle), the ×; pulled down, it goes */
-  .m-live .m-agenda-head { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
-    gap: 8px; min-height: 48px; padding: 4px 8px 4px 14px; background: var(--panel-solid); border-bottom: 1px solid var(--line-dim);
-    touch-action: none; cursor: grab; }
-  .m-live .m-agenda-grab { display: block; position: relative; box-sizing: border-box; width: 48px; height: 18px; padding: 0;
-    background: var(--panel-solid); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
-  .m-live .m-agenda-grab::before { content: ""; position: absolute; inset: -13px -12px; }  /* a finger's size to tap */
+  /* its head: the name and the ×; pulled down, it goes */
+  .m-live .m-agenda-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px;
+    padding: 4px 8px 4px 14px; background: var(--panel-solid); border-bottom: 1px solid var(--line-dim); touch-action: none; cursor: grab; }
+  /* its handle, on its top edge as the panels' pull handle is on theirs (drawn as it is) */
+  .m-live .m-agenda-grab { display: block; position: absolute; z-index: 3; top: -9px; left: 50%; box-sizing: border-box; width: 48px;
+    height: 18px; margin-left: -24px; padding: 0; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 9px;
+    cursor: pointer; touch-action: none; }
+  /* a finger's size to tap: sideways and down, never up into the video above it (even an empty box over it counts) */
+  .m-live .m-agenda-grab::before { content: ""; position: absolute; inset: 0 -12px -14px; }
   .m-live .m-agenda-grab:focus-visible { outline: 1px solid var(--green); outline-offset: 2px; }
   .m-live .m-agenda-grab::after { content: ""; position: absolute; top: 6.5px; left: 12px; width: 22px; height: 3px; border-radius: 2px;
     background: rgba(213, 224, 218, .55); }
-  .m-live .m-agenda-x { justify-self: end; }
 }
 @media (min-width: 861px) {
   .m-live .m-top > .m-agenda-now { min-height: 40px; height: 40px; padding: 0 var(--d-pad); border: 1px solid var(--line-dim); }
@@ -3316,10 +3321,9 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
 @media (prefers-reduced-motion: no-preference) {
   /* the agenda comes up as the menu does (and goes back down, speeding up: js/mobile.js agendaPanel) */
   @media (max-width: 860px) { body.m-agenda-open .m-agenda { animation: m-up .42s var(--m-out); } }
-  /* wider screens: it drops down out of the sidebar's top (cut there), as the speaker's counts come down from the head */
-  @media (min-width: 861px) { body.m-agenda-open .d-side > .m-agenda { animation: ag-drop .42s var(--m-out); } }
-  @keyframes ag-drop { from { transform: translateY(-100%); clip-path: inset(100% -48px -48px -48px); }
-    to { clip-path: inset(0 -48px -48px -48px); } }
+  /* wider screens: it slides in over the sidebar from the window's right edge, unhurried (and back out: js/mobile.js) */
+  @media (min-width: 861px) { body.m-agenda-open .d-side > .m-agenda { animation: ag-slide .6s var(--m-out); } }
+  @keyframes ag-slide { from { transform: translateX(100%); } }
 }
 .ag { display: flex; flex-direction: column; gap: 0; padding: 0 0 24px; }
 .ag-empty { margin: 0; padding: 18px 14px; color: var(--muted); font-size: 12px; letter-spacing: .5px; }
@@ -3342,7 +3346,7 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
 .ag-bar li[data-state="now"] { background: var(--green); box-shadow: 0 0 8px rgba(0, 255, 65, .7); animation: ag-pulse 1.6s ease-in-out infinite; }
 /* the items */
 .ag-list { margin: 0; padding: 0; list-style: none; }
-.ag-group { padding: 14px 14px 6px 100px; color: #7d9187; font: 600 10.5px/1.3 var(--display); letter-spacing: 1.2px;
+.ag-group { padding: 14px 14px 6px 94px; color: #7d9187;  /* 14 + 50 + 8 + 14 + 8: where the titles start */ font: 600 10.5px/1.3 var(--display); letter-spacing: 1.2px;
   text-transform: uppercase; }
 .ag-item { position: relative; display: grid; grid-template-columns: 50px 14px minmax(0, 1fr); gap: 8px; padding: 10px 14px 12px; }
 .ag-item::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: transparent; }
@@ -3361,7 +3365,7 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
 .ag-item[data-state="now"] .ag-node::after { left: -1px; top: 2px; width: 16px; height: 16px; border: 0; background: var(--green);
   box-shadow: 0 0 0 4px rgba(61, 240, 130, .18), 0 0 12px var(--green); }
 .ag-group { position: relative; }
-.ag-group::after { left: 85px; top: 0; bottom: 0; }  /* 14 + 50 + 8 + 6: the dots' line */
+.ag-group::after { left: 78px; top: 0; bottom: 0; }  /* 14 + 50 + 8 + 6: the dots' line, unbroken through the sections */
 /* the items done: one line each (their details are the sitting's past) */
 .ag-item[data-state="done"] { padding-top: 7px; padding-bottom: 7px; }
 .ag-item[data-state="done"] .ag-node::before { top: -7px; bottom: -7px; }
