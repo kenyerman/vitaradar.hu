@@ -1441,14 +1441,15 @@ html[data-acct="reg"] .tagline { display: none; }  /* "Regisztráció befejezés
   .m-menu-foot { margin: auto 0 0; padding: 24px 16px 0; display: flex; flex-direction: column; gap: 6px; color: var(--muted);
     font: 400 12px/1.6 var(--sans); }
   .m-menu-foot p { margin: 0; }
-  .m-menu-foot a { color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
-  /* Vitaradar elsewhere: the footer's icons, each a 44px tap target, the first one's glyph lined up with the text */
-  .m-menu-foot .m-menu-social { display: flex; flex-wrap: wrap; margin: 2px 0 2px -13px; }
+  /* the links lighter than the small print around them, without underlines; green on hover and focus */
+  .m-menu-foot a { color: #c5d3cb; text-decoration: none; }
+  .m-menu-foot a:is(:hover, :focus-visible, :active) { color: var(--green); }
+  /* Vitaradar elsewhere, on top: small glyphs in a row, each a 44px tap target, the first one lined up with the text */
+  .m-menu-foot .m-menu-social { display: flex; flex-wrap: wrap; margin: -6px 0 2px -14px; }
   .m-menu-social a { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px;
-    color: var(--muted); text-decoration: none; }
-  .m-menu-social a:is(:hover, :focus-visible, :active) { color: var(--green); }
-  .m-menu-social a:focus-visible { outline: 1px solid var(--green); outline-offset: -4px; }
-  .m-menu-social .soc-ico { width: 20px; height: 20px; }
+    color: var(--muted); }
+  .m-menu-social a:focus-visible { outline: 1px solid var(--green); outline-offset: -8px; }
+  .m-menu-social .soc-ico { width: 16px; height: 16px; }
   .site-footer { display: none; }  /* phones: what it holds is in the menu */
   .m-live .support-line { display: none; }  /* the header's heart and the menu's button stand for it */
 }

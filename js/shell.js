@@ -62,7 +62,7 @@ function menuParts(moves) {
   const calls = el("div", "m-menu-calls");
   panel.append(calls);
   moves.add(nav.querySelector(".nav-support"), calls);
-  // what the footer says (phones have no footer): the contact links, Vitaradar elsewhere, the copyright, the source.
+  // what the footer says (phones have no footer): Vitaradar elsewhere, the contact links, the copyright, the source.
   // Not "Mire megy a pénz?": the menu keeps to the site itself (the impresszum has it)
   const foot = el("div", "m-menu-foot");
   const line = (...parts) => {
@@ -76,15 +76,15 @@ function menuParts(moves) {
     if (ext) { a.target = "_blank"; a.rel = "noopener"; }
     return a;
   };
-  line(link("mailto:help@vitaradar.hu", "help@vitaradar.hu"),
-    link("https://github.com/kenyerman/vitaradar.hu/issues", "hibakövető (GitHub)", true));
-  // Facebook, GitHub, …: the footer's icons as they are (the glyph, its name, a new tab), in a row of their own
+  // Facebook, GitHub, …: the footer's icons as they are (the glyph, its name, a new tab), a row of their own on top
   const social = [...document.querySelectorAll(".site-footer .footer-social a")];
   if (social.length) {
     const row = el("p", "m-menu-social");
     row.append(...social.map((a) => a.cloneNode(true)));
     foot.append(row);
   }
+  line(link("mailto:help@vitaradar.hu", "help@vitaradar.hu"),
+    link("https://github.com/kenyerman/vitaradar.hu/issues", "hibakövető (GitHub)", true));
   const year = document.getElementById("year")?.textContent || String(new Date().getFullYear());
   const source = document.querySelector('.site-footer .footer-row a[href*="github.com"]');
   line(`© ${year} vitaradar.hu`, "Felvétel: Országgyűlés", ...(source ? [link(source.href, "forráskód a GitHubon", true)] : []));
