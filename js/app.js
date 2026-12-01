@@ -15,7 +15,7 @@ import { mountChat } from "./chat.js?v=202611291700";
 import { scrollHint } from "./scrollhint.js?v=202611241021";
 import { mountGame } from "./game.js?v=202611291700";
 import { mountTwitch, twitchNow } from "./twitch.js?v=202611271700";
-import { mountAgenda, nextSittingText } from "./agenda.js?v=202611301200";
+import { mountAgenda, nowLine, agendaCard } from "./agenda.js?v=202612012000";
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -37,18 +37,17 @@ let claims = new Map();  // id -> fact document
 let turns = [];          // speaker turns, by start_at
 let unsub = [];
 
-// the sitting day's agenda, in the Napirend tab (js/mobile.js makes it): its tab shows how far the sitting is, and the
-// note when nothing is on air names the next sitting day
-let nextSitting = "";
-const agendaTab = $("m-tab-agenda");
+// today's agenda (js/agenda.js), which the line under the strip opens (js/mobile.js makes both): the line says where
+// the sitting is, and before it begins the empty player shows the day. Only today's: never another day's.
+let agendaNow = { mode: "none" };
+let cardKey = "";
+const agendaLine = $("m-agenda-now");
 if ($("m-agenda")) {
   mountAgenda($("m-agenda"), { now: streamNow, live: () => live.active, onState: (s) => {
-    if (agendaTab) {  // the sitting under way: the tab's live dot (as Játék's), and in its name how far it is
-      if (s.live) agendaTab.dataset.live = "true"; else delete agendaTab.dataset.live;
-      agendaTab.setAttribute("aria-label", s.live ? `Napirend, most a ${s.n}. pont (összesen ${s.total})` : "Napirend");
-    }
-    const text = nextSittingText(s.next);
-    if (text !== nextSitting) { nextSitting = text; if (!live.player && live.ready && !live.active) note("most nincs élő adás"); }
+    agendaNow = s;
+    if (agendaLine) nowLine(agendaLine, s);
+    const k = s.mode === "before" ? `${s.day.date}|${s.day.start}|${s.total}` : "";  // the player's card, redrawn on a change only
+    if (k !== cardKey) { cardKey = k; if (!live.player && live.ready && !live.active) note("most nincs élő adás"); }
   } });
 }
 
@@ -124,17 +123,13 @@ function showPlayer() {
 
 function note(text) {
   els.note.hidden = !text;
+  // nothing on air before today's sitting begins: the day in the player, its whole agenda a tap away (js/mobile.js)
+  const card = text === "most nincs élő adás" && agendaNow.mode === "before";
+  els.note.classList.toggle("has-agenda", card);
   if (!text) return;
-  els.note.textContent = text;
-  // nothing on air: when the next sitting day is, and its agenda a tap away (the Napirend tab, js/mobile.js)
-  const next = text === "most nincs élő adás" && nextSitting;
-  els.note.classList.toggle("has-next", Boolean(next));
-  if (next) {
-    const b = el("button", "player-next", `${nextSitting} · napirend ›`);
-    b.type = "button";
-    b.addEventListener("click", () => dispatchEvent(new Event("vr-agenda-open")));
-    els.note.append(b);
-  }
+  if (!card) { els.note.textContent = text; return; }
+  els.note.replaceChildren(el("span", "player-note-k", `${text} · ma kezdődik`),
+    agendaCard(agendaNow, () => dispatchEvent(new Event("vr-agenda-open"))));
 }
 
 // The date (ms) of the frame on screen, on the stream's clock; null when it is unknown.

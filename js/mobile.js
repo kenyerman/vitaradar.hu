@@ -339,11 +339,10 @@ function followFeed(list) {
   return { show, resume() { show(); } };
 }
 
-// Phones, live page: four tabs under the pinned block. Állítások: the facts (with the AI notice above them); Chat:
+// Phones, live page: three tabs under the pinned block. Állítások: the facts (with the AI notice above them); Chat:
 // the chat, opened while its tab is on and closed otherwise, so its count of missed messages keeps working; Játék:
 // the games, moved out of the dock that popped up over the page. The Játék tab turns green, with the countdown, while
-// a game is open. Napirend: the sitting day's agenda and where the sitting is in it (js/agenda.js, which app.js mounts
-// in #m-agenda); while the sitting is on, its tab has the live dot (app.js sets it).
+// a game is open. Today's agenda has no tab: the line above the tabs opens it (agendaPanel).
 function liveTabs(top, slots, feed) {
   const bar = el("div", "m-tabs");
   bar.setAttribute("role", "tablist");
@@ -362,7 +361,7 @@ function liveTabs(top, slots, feed) {
     bar.append(b);
     return { b, n };
   };
-  const tabs = [tab("feed", "Állítások"), tab("chat", "Chat"), tab("game", "Játék"), tab("agenda", "Napirend")];
+  const tabs = [tab("feed", "Állítások"), tab("chat", "Chat"), tab("game", "Játék")];
   const [, chatTab, gameTab] = tabs;
   const ai = el("p", "m-ai");
   const note = el("span");
@@ -374,6 +373,7 @@ function liveTabs(top, slots, feed) {
   const chatOpen = document.getElementById("chat-open");
   let gameNote = () => {};  // set below, once the games are there
   function select(id, focus = false) {
+    closeAgenda();  // a tab chosen (or the game note's tap): its panel, not the agenda over it
     document.body.dataset.mTab = id;
     for (const t of tabs) {
       const on = t.b.dataset.tab === id;
@@ -441,10 +441,8 @@ function liveTabs(top, slots, feed) {
     live();
   }
 
-  const panel = { feed: "facts", chat: "chat", game: "m-game", agenda: "m-agenda" };
+  const panel = { feed: "facts", chat: "chat", game: "m-game" };
   for (const t of tabs) t.b.setAttribute("aria-controls", panel[t.b.dataset.tab]);
-  // the agenda's tab, from elsewhere on the page (js/app.js: the note when nothing is on air)
-  addEventListener("vr-agenda-open", () => select("agenda"));
   // the page starts on the facts, so the chat starts closed (js/chat.js, mounting later, reads it; the reader's stored
   // choice stays as it is)
   root.dataset.chat = "closed";
@@ -941,8 +939,8 @@ function composerInView() {
 // page: "live" (index.html) or "watch" (watch.html)
 // Phones, live and replay pages: the panels pulled up for more room, the video playing on under them, heard and not
 // seen. Two ends: the video shown, or the tabs and the open panel up where the video starts (the header and the
-// replay's top row stay), with a line there saying the video plays on behind them. Dragged (the strip, the tabs, the
-// notice or that line; pulled up, also the open panel pulled down from its very top), the parts follow the finger
+// replay's top row stay), with a line there saying the video plays on behind them. Dragged (the strip, the agenda's
+// line, the tabs, the notice or that line; pulled up, also the open panel pulled down from its very top), the parts follow the finger
 // between the two ends and settle at the nearer one when it lifts, or the one a flick heads for. A tap on the pull
 // button on the line between the strip and the tabs, or on the line, goes to the other end. The player is never moved
 // in the page (that reloads its iframe and stops it): css takes it out of the flow, in the same place, under the panels. A playback the viewer
@@ -981,7 +979,7 @@ function pullUp(top, player, remeasure) {
   const isUp = () => document.body.classList.contains("m-pulled");
   const label = () => pull.setAttribute("aria-label",
     isUp() ? "A videó vissza" : "A panelek fel: a videó nem látszik, a hangja szól tovább");
-  const panels = () => [...document.querySelectorAll("main > .below, main > .m-chat-slot, main > .m-game-slot")];
+  const panels = () => [...document.querySelectorAll("main > .below, main > .m-chat-slot, main > .m-game-slot, main > .m-agenda")];
   const set = (up) => {
     if ((up && !PHONE.matches) || up === isUp()) return;
     const parts = [...top.children, ...panels()].filter((p) => p.getClientRects().length);
@@ -1082,7 +1080,7 @@ function pullUp(top, player, remeasure) {
     touch = null;
     if (drag || e.touches.length !== 1 || !PHONE.matches || document.body.classList.contains("m-typing")) return;
     const t = e.touches[0];
-    let from = e.target.closest?.(".m-top > :is(.m-strip, .m-tabs, .m-ai, .m-audio)") && top.contains(e.target) ? "top" : null;
+    let from = e.target.closest?.(".m-top > :is(.m-strip, .m-agenda-now, .m-tabs, .m-ai, .m-audio)") && top.contains(e.target) ? "top" : null;
     if (!from && isUp()) {
       const box = e.target.closest?.("main > .below, .m-chat-slot .chat-list, main > .m-game-slot");
       if (box && box.scrollTop <= 0) from = box;
@@ -1122,6 +1120,134 @@ function pullUp(top, player, remeasure) {
   addEventListener("touchcancel", lift, { passive: true });
 }
 
+// Today's agenda (js/agenda.js, which app.js mounts in #m-agenda), with no tab of its own. A line under the strip says
+// where the sitting is (app.js fills it, js/agenda.js nowLine; hidden on a day with no sitting) and opens it; so does
+// the empty player's "Teljes napirend" (the vr-agenda-open event). Phones: it comes up from the bottom in place of the
+// tabs and their panel, under the line, which then closes it (its › turns into a ×); pulled down from its head (or
+// from its top, not scrolled), it follows the finger and goes back down, as the profile editor's sheet does
+// (js/account.js). Nothing is drawn over the video (Twitch pauses an embed that is covered). Wider screens: over the
+// sidebar, with a head of its own and its ×; the video and the strip stay as they are. Esc closes it too. It opens on
+// the item under way.
+let closeAgenda = () => {};
+function agendaPanel(strip) {
+  const line = el("button", "m-agenda-now");
+  line.type = "button";
+  line.id = "m-agenda-now";
+  line.hidden = true;
+  line.setAttribute("aria-controls", "m-agenda-panel");
+  line.setAttribute("aria-expanded", "false");
+  strip.after(line);  // on every width: under the strip (made once, with the page: nothing clickable appears under a finger)
+
+  const panel = el("section", "m-agenda");
+  panel.id = "m-agenda-panel";
+  panel.tabIndex = -1;  // it takes the focus when it opens: Tab goes on from it, Esc closes it
+  panel.setAttribute("aria-label", "A mai napirend");
+  const head = el("div", "m-agenda-head");  // wider screens (phones: the line above is its head)
+  const title = el("h2", "m-agenda-title");
+  title.textContent = "Napirend";
+  const x = el("button", "m-agenda-x");
+  x.type = "button";
+  x.textContent = "×";
+  x.setAttribute("aria-label", "A napirend bezárása");
+  head.append(title, x);
+  const body = el("div", "m-agenda-body");
+  body.id = "m-agenda";
+  panel.append(head, body);
+
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const isOpen = () => document.body.classList.contains("m-agenda-open");
+  // the item under way at the top, under the agenda's own head (it stays on top as the agenda scrolls)
+  const toNow = () => {
+    body.scrollTop = 0;
+    const now = body.querySelector('.ag-item[aria-current="step"]');
+    if (!now) return;
+    const top = body.querySelector(".ag-head");
+    body.scrollTop = now.getBoundingClientRect().top - body.getBoundingClientRect().top - (top ? top.offsetHeight : 0) - 8;
+  };
+  const open = () => {
+    if (isOpen()) return;
+    for (const a of panel.getAnimations()) a.cancel();  // still going away: back at once
+    panel.style.transform = "";
+    document.body.classList.add("m-agenda-open");
+    line.setAttribute("aria-expanded", "true");
+    toNow();
+    panel.focus({ preventScroll: true });
+  };
+  const close = (focusLine) => {
+    if (!isOpen()) return;
+    for (const a of panel.getAnimations()) a.cancel();
+    panel.style.transform = "";
+    const inside = panel.contains(document.activeElement);
+    document.body.classList.remove("m-agenda-open");
+    line.setAttribute("aria-expanded", "false");
+    if (focusLine && inside && !line.hidden) line.focus({ preventScroll: true });
+  };
+  // closed with a tap, Esc or the ×: it goes back where it came from first (down on phones, to the right over the
+  // sidebar), from where it is (`from` px down: pulled)
+  const shut = (from = 0) => {
+    if (!isOpen()) return;
+    if (calm.matches) { close(true); return; }
+    const phone = PHONE.matches;
+    const a = panel.animate(phone
+      ? [{ transform: `translateY(${from}px)` }, { transform: `translateY(${panel.offsetHeight + 24}px)` }]
+      : [{ transform: "none", opacity: 1 }, { transform: "translateX(32px)", opacity: 0 }],
+    { duration: phone ? 220 : 160, easing: "ease-in", fill: "forwards" });
+    let done = false;
+    const end = () => { if (!done) { done = true; close(true); } };
+    a.finished.then(end, () => {});  // cancelled: opened again meanwhile
+    setTimeout(() => { if (a.playState !== "idle") end(); }, 400);  // a page in the background draws no frames
+  };
+  closeAgenda = () => close(false);
+  line.addEventListener("click", () => (isOpen() ? shut() : open()));
+  x.addEventListener("click", () => shut());
+  addEventListener("vr-agenda-open", open);
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen() && !e.defaultPrevented) shut(); });
+  PHONE.addEventListener("change", () => close(false));  // it moves between the page and the sidebar: shut, not moving
+
+  // phones: pulled down
+  let t = null;  // { x, y, live, dy, head, track }
+  panel.addEventListener("touchstart", (e) => {
+    t = null;
+    if (!PHONE.matches || e.touches.length !== 1 || !isOpen()) return;
+    const p = e.touches[0];
+    t = { x: p.clientX, y: p.clientY, live: false, dy: 0, head: Boolean(e.target.closest?.(".ag-head")), track: [] };
+  }, { passive: true });
+  panel.addEventListener("touchmove", (e) => {
+    if (!t) return;
+    const p = e.touches[0], dx = p.clientX - t.x, dy = p.clientY - t.y;
+    if (!t.live) {
+      if ((!t.head && body.scrollTop > 0) || dy < -4) { t = null; return; }  // the agenda's own scroll
+      if (dy < 8 || dy < Math.abs(dx)) { if (Math.abs(dx) > 16) t = null; return; }
+      t.live = true;
+      t.y = p.clientY;  // it follows from here: no jump by the distance it took to tell a drag
+      for (const a of panel.getAnimations()) a.finish();  // still coming up: there at once
+    }
+    if (e.cancelable) e.preventDefault();  // the agenda does not scroll (or bounce) meanwhile
+    t.dy = Math.max(0, p.clientY - t.y);
+    panel.style.transform = t.dy ? `translateY(${t.dy}px)` : "";
+    t.track.push([e.timeStamp, t.dy]);
+    if (t.track.length > 6) t.track.shift();
+  }, { passive: false });
+  const lift = (e) => {
+    const s = t;
+    t = null;
+    if (!s || !s.live || !isOpen()) return;
+    // a flick decides by its way (none when the finger had stopped before it lifted); a slow pull by how far it went
+    const last = s.track[s.track.length - 1];
+    const recent = s.track.filter(([ts]) => ts >= last[0] - 100);
+    const [t0, y0] = recent[0], [t1, y1] = recent[recent.length - 1];
+    const v = t1 > t0 && e.timeStamp - last[0] < 80 ? (y1 - y0) / (t1 - t0) : 0;  // px per ms, down positive
+    if (v > 0.35 || (v > -0.35 && s.dy > panel.offsetHeight / 3)) { shut(s.dy); return; }
+    panel.style.transform = "";
+    if (s.dy && !calm.matches) {
+      panel.animate([{ transform: `translateY(${s.dy}px)` }, { transform: "none" }], { duration: 240, easing: "cubic-bezier(.22, 1, .36, 1)" });
+    }
+  };
+  panel.addEventListener("touchend", lift, { passive: true });
+  panel.addEventListener("touchcancel", lift, { passive: true });
+  return panel;
+}
+
 function mountApp(page) {
   const main = document.querySelector("main");
   const player = document.querySelector(page === "live" ? "#stage" : "main > .player");
@@ -1133,7 +1259,7 @@ function mountApp(page) {
   player.before(top);
   // wider screens: the sidebar on the right (empty on phones, where its parts are in the page)
   const side = el("aside", "d-side");
-  side.setAttribute("aria-label", page === "live" ? "Állítások, chat, játék és napirend" : "Állítások és felszólalók");
+  side.setAttribute("aria-label", page === "live" ? "Állítások, chat és játék" : "Állítások és felszólalók");
   top.after(side);
 
   const moves = mover();
@@ -1192,9 +1318,8 @@ function mountApp(page) {
     moves.add(document.querySelector(".game-dock"), [game, how]);
     gameCards(document.querySelector(".game-dock"));
     gameTags(game);
-    // the agenda: js/app.js mounts js/agenda.js here
-    const agenda = el("div", "m-agenda-slot");
-    agenda.id = "m-agenda";
+    // today's agenda: the line under the strip, and what it opens (js/app.js mounts js/agenda.js in it)
+    const agenda = agendaPanel(strip);
     game.after(agenda);
     slots = { chat: slot, game, agenda };
   }
