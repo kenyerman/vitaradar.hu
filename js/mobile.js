@@ -1172,7 +1172,9 @@ function agendaPanel(strip) {
     const now = body.querySelector('.ag-item[aria-current="step"]');
     if (!now) return;
     const top = body.querySelector(".ag-head");
-    body.scrollTop = now.getBoundingClientRect().top - body.getBoundingClientRect().top - (top ? top.offsetHeight : 0) - 8;
+    // whole pixels: at half a pixel Chrome drew the agenda's head a little off, and a line of the row under it showed
+    // through at its top
+    body.scrollTop = Math.round(now.getBoundingClientRect().top - body.getBoundingClientRect().top - (top ? top.offsetHeight : 0) - 8);
   };
   const open = () => {
     if (isOpen()) return;
