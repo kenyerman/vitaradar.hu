@@ -1190,8 +1190,15 @@ function agendaPanel(strip) {
     const inside = panel.contains(document.activeElement);
     document.body.classList.remove("m-agenda-open");
     line.setAttribute("aria-expanded", "false");
-    if (focusLine && inside && !line.hidden) line.focus({ preventScroll: true });
+    if (!inside) return;
+    // the focus back on the line for the keyboard; after a finger or a click it just leaves the agenda (Safari framed
+    // the line after a pull down, as if it had been tabbed to)
+    if (focusLine && keyed && !line.hidden) line.focus({ preventScroll: true });
+    else document.activeElement.blur();
   };
+  let keyed = false;  // the last input was a key, not a finger or a pointer
+  addEventListener("keydown", () => { keyed = true; }, { capture: true, passive: true });
+  addEventListener("pointerdown", () => { keyed = false; }, { capture: true, passive: true });
   // closed with a tap, Esc or the ×: it goes back where it came from first (down on phones, speeding up as the menu
   // does; to the right over the sidebar), from where it is (`from` px down: pulled)
   const shut = (from = 0) => {
