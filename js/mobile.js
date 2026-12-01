@@ -939,8 +939,8 @@ function composerInView() {
 // page: "live" (index.html) or "watch" (watch.html)
 // Phones, live and replay pages: the panels pulled up for more room, the video playing on under them, heard and not
 // seen. Two ends: the video shown, or the tabs and the open panel up where the video starts (the header and the
-// replay's top row stay), with a line there saying the video plays on behind them. Dragged (the strip, the agenda's
-// line, the tabs, the notice or that line; pulled up, also the open panel pulled down from its very top), the parts follow the finger
+// replay's top row stay), with a line there saying the video plays on behind them. Dragged (the strip, the tabs, the
+// notice or that line; pulled up, also the open panel pulled down from its very top), the parts follow the finger
 // between the two ends and settle at the nearer one when it lifts, or the one a flick heads for. A tap on the pull
 // button on the line between the strip and the tabs, or on the line, goes to the other end. The player is never moved
 // in the page (that reloads its iframe and stops it): css takes it out of the flow, in the same place, under the panels. A playback the viewer
@@ -1080,7 +1080,7 @@ function pullUp(top, player, remeasure) {
     touch = null;
     if (drag || e.touches.length !== 1 || !PHONE.matches || document.body.classList.contains("m-typing")) return;
     const t = e.touches[0];
-    let from = e.target.closest?.(".m-top > :is(.m-strip, .m-agenda-now, .m-tabs, .m-ai, .m-audio)") && top.contains(e.target) ? "top" : null;
+    let from = e.target.closest?.(".m-top > :is(.m-strip, .m-tabs, .m-ai, .m-audio)") && top.contains(e.target) ? "top" : null;
     if (!from && isUp()) {
       const box = e.target.closest?.("main > .below, .m-chat-slot .chat-list, main > .m-game-slot");
       if (box && box.scrollTop <= 0) from = box;
@@ -1140,7 +1140,10 @@ function agendaPanel(strip) {
   line.hidden = true;
   line.setAttribute("aria-controls", "m-agenda-panel");
   line.setAttribute("aria-expanded", "false");
-  strip.after(line);  // on every width: under the strip (made once, with the page: nothing clickable appears under a finger)
+  // made once, with the page (nothing clickable appears under a finger). Its place: phones, the strip's last row, under
+  // the speaker's head (and the counts, open), so it stays with the head when the panels are pulled up; wider screens,
+  // under the strip (mountApp moves it)
+  strip.after(line);
 
   const panel = el("section", "m-agenda");
   panel.id = "m-agenda-panel";
@@ -1433,8 +1436,9 @@ function mountApp(page) {
     moves.add(document.querySelector(".game-dock"), [game, how]);
     gameCards(document.querySelector(".game-dock"));
     gameTags(game);
-    // today's agenda: the line under the strip, and what it opens (js/app.js mounts js/agenda.js in it)
+    // today's agenda: the line under the speaker's head, and what it opens (js/app.js mounts js/agenda.js in it)
     const agenda = agendaPanel(strip);
+    moves.add(document.getElementById("m-agenda-now"), [strip], null);  // phones: in the strip; wider screens: after it
     game.after(agenda);
     slots = { chat: slot, game, agenda };
   }

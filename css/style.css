@@ -3160,8 +3160,6 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
     background: rgba(213, 224, 218, .55); }
   .m-pull:focus-visible { outline: 0; }
   .m-pull:focus-visible::before { outline: 1px solid var(--green); outline-offset: 2px; }
-  /* today's agenda's line above the tabs (js/mobile.js agendaPanel): it moves with them, so the pull sits on its top edge */
-  .m-live .m-top:has(> .m-agenda-now:not([hidden])) .m-pull { top: -61px; }
 
   body.m-pulled .m-top { overflow: hidden; }  /* the video under the panels never shows past their foot */
   body.m-pulled .m-top > :is(.stage, .player) { position: absolute; left: 0; right: 0; top: var(--m-vtop, 0px); z-index: 0; }
@@ -3260,6 +3258,9 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
   background: var(--panel-solid); border: 0; border-top: 1px solid var(--line-dim); color: var(--text); text-align: left;
   cursor: pointer; }
 .m-agenda-now[hidden] { display: none; }
+/* phones: the strip's last row, under the speaker's head and its counts (js/mobile.js agendaPanel): it stays with the
+   head when the panels are pulled up over it */
+@media (max-width: 860px) { .m-strip > .m-agenda-now { order: 4; flex: 1 1 100%; } }
 .m-agenda-now:is(:hover, :focus-visible, [aria-expanded="true"]) { background: #0d1611; outline: none; }
 .m-agenda-now:focus-visible { box-shadow: inset 0 0 0 1px var(--green); }
 .ag-now-dot { display: none; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--green);
