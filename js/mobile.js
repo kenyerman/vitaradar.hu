@@ -1123,8 +1123,8 @@ function pullUp(top, player, remeasure) {
 // Today's agenda (js/agenda.js, which app.js mounts in #m-agenda), with no tab of its own. A line under the strip says
 // where the sitting is (app.js fills it, js/agenda.js nowLine; hidden on a day with no sitting) and opens it; so does
 // the empty player's "Teljes napirend" (the vr-agenda-open event). Phones: it comes up from the bottom in place of the
-// tabs and their panel, under the line, which then closes it (its › turns into a ×); pulled down from its head (or
-// from its top, not scrolled), it follows the finger and goes back down, as the profile editor's sheet does
+// tabs and their panel, under the line, which then closes it (its › turns into a ×); pulled down by its handle or its
+// head (or from its top, not scrolled), it follows the finger and goes back down, as the profile editor's sheet does
 // (js/account.js). Nothing is drawn over the video (Twitch pauses an embed that is covered). Wider screens: over the
 // sidebar, with a head of its own and its ×; the video and the strip stay as they are. Esc closes it too. It opens on
 // the item under way.
@@ -1150,9 +1150,15 @@ function agendaPanel(strip) {
   x.textContent = "×";
   x.setAttribute("aria-label", "A napirend bezárása");
   head.append(title, x);
+  // phones: the agenda's own handle on its top edge, drawn as the panels' pull handle is: pulled down, or tapped, the
+  // agenda goes (the line's × says the same to the keyboard and the screen reader)
+  const grab = el("button", "m-agenda-grab");
+  grab.type = "button";
+  grab.tabIndex = -1;
+  grab.setAttribute("aria-hidden", "true");
   const body = el("div", "m-agenda-body");
   body.id = "m-agenda";
-  panel.append(head, body);
+  panel.append(head, grab, body);
 
   const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const isOpen = () => document.body.classList.contains("m-agenda-open");
@@ -1200,6 +1206,7 @@ function agendaPanel(strip) {
   closeAgenda = () => close(false);
   line.addEventListener("click", () => (isOpen() ? shut() : open()));
   x.addEventListener("click", () => shut());
+  grab.addEventListener("click", () => shut());
   addEventListener("vr-agenda-open", open);
   addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen() && !e.defaultPrevented) shut(); });
   PHONE.addEventListener("change", () => close(false));  // it moves between the page and the sidebar: shut, not moving
@@ -1210,7 +1217,7 @@ function agendaPanel(strip) {
     t = null;
     if (!PHONE.matches || e.touches.length !== 1 || !isOpen()) return;
     const p = e.touches[0];
-    t = { x: p.clientX, y: p.clientY, live: false, dy: 0, head: Boolean(e.target.closest?.(".ag-head")), track: [] };
+    t = { x: p.clientX, y: p.clientY, live: false, dy: 0, head: Boolean(e.target.closest?.(".m-agenda-grab, .ag-head")), track: [] };
   }, { passive: true });
   panel.addEventListener("touchmove", (e) => {
     if (!t) return;
