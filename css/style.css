@@ -3153,6 +3153,8 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
   /* the block's 1px foot (its border) stays where the layout has it while the parts move: the tabs and the notice carry
      a line of its colour under them, or the video showed through that pixel between them and the panel */
   body.m-drag .m-top > :is(.m-tabs, .m-ai) { box-shadow: 0 1px 0 color-mix(in srgb, #3df082 20%, var(--bg)); }
+  /* today's agenda open: the tabs' bar has no height (and so no line), the agenda's line carries it */
+  body.m-drag.m-agenda-open .m-top > .m-agenda-now { box-shadow: 0 1px 0 color-mix(in srgb, #3df082 20%, var(--bg)); }
   body.m-pulled .m-audio { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 32px; margin: 0; padding: 0 14px;
     background: #0f1814; border: 0; border-bottom: 1px solid var(--line-dim); color: #8af5b4; font: 700 10.5px/1 var(--display);
     letter-spacing: 1.2px; text-align: left; text-transform: uppercase; cursor: pointer; }
@@ -3230,23 +3232,23 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
    way green and open (its questions or speakers), the ones ahead with their details. Times: the planned window (grey,
    "tervezett"), and when an item began (green) once the broadcast got there. Before the sitting begins, the empty
    player shows the day (js/app.js, .ag-card). */
+/* the line: as plain as the strip and the tabs around it, green only for the live dot while an item is under way; solid,
+   since the video is under it while the panels are pulled up or dragged (js/mobile.js pullUp) */
 .m-agenda-now { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; margin: 0; padding: 0 14px;
-  background: rgba(0, 255, 65, .05); border: 0; border-top: 1px solid var(--line-dim); color: var(--text); text-align: left;
+  background: var(--panel-solid); border: 0; border-top: 1px solid var(--line-dim); color: var(--text); text-align: left;
   cursor: pointer; }
 .m-agenda-now[hidden] { display: none; }
-.m-agenda-now:is(:hover, :focus-visible) { background: rgba(0, 255, 65, .1); outline: none; }
+.m-agenda-now:is(:hover, :focus-visible, [aria-expanded="true"]) { background: #0d1611; outline: none; }
 .m-agenda-now:focus-visible { box-shadow: inset 0 0 0 1px var(--green); }
-.m-agenda-now[aria-expanded="true"] { background: rgba(0, 255, 65, .1); }
 .ag-now-dot { display: none; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--green);
   box-shadow: 0 0 8px var(--green); animation: ag-pulse 1.6s ease-in-out infinite; }
 .m-agenda-now[data-live="true"] .ag-now-dot { display: block; }
-.ag-now-k { flex: none; color: var(--green); font: 700 11px/1 var(--display); letter-spacing: 1.2px; text-transform: uppercase;
+.ag-now-k { flex: none; color: #9fb2a8; font: 700 11px/1 var(--display); letter-spacing: 1.2px; text-transform: uppercase;
   white-space: nowrap; }
-.m-agenda-now:not([data-mode="on"]) .ag-now-k { color: #9fb2a8; }
 .ag-now-t { flex: 1; min-width: 0; overflow: hidden; color: #e9f2ed; font: 500 13px/1.2 var(--sans); white-space: nowrap;
   text-overflow: ellipsis; }
-.ag-now-t .ag-doc { margin-right: 6px; }
-.ag-now-go { flex: none; width: 18px; color: var(--green); font: 700 18px/1 var(--display); text-align: center; }
+.ag-now-t .ag-doc { margin-right: 6px; color: #9fb2a8; }
+.ag-now-go { flex: none; width: 18px; color: #9fb2a8; font: 700 18px/1 var(--display); text-align: center; }
 .ag-now-go::before { content: "\203A"; }
 .m-agenda-now[aria-expanded="true"] .ag-now-go::before { content: "\00D7"; }  /* open: the line closes it */
 .m-agenda { display: none; }
@@ -3258,11 +3260,11 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
 .m-agenda .ag-head { position: sticky; top: 0; z-index: 2; }
 @media (max-width: 860px) {
   .m-live .m-agenda { flex: 1; margin: 0 -16px; touch-action: pan-y; }  /* its scroll, and the pull down; never a zoom */
-  body.m-agenda-open .m-top > :is(.m-tabs, .m-ai), body.m-agenda-open main > :is(.below, .m-chat-slot, .m-game-slot) {
-    display: none; }
-  /* the grab: it is pulled down from its head */
-  .m-agenda .ag-head::before { content: ""; align-self: center; width: 36px; height: 4px; margin: -4px 0 4px; border-radius: 2px;
-    background: rgba(61, 240, 130, .35); }
+  body.m-agenda-open .m-top > .m-ai, body.m-agenda-open main > :is(.below, .m-chat-slot, .m-game-slot) { display: none; }
+  /* the tabs go, their bar stays, with no height: it holds the pull handle (js/mobile.js pullUp), on the line's top edge
+     as ever, so the panels (the agenda now) are still pulled up and down over the video */
+  body.m-agenda-open .m-top > .m-tabs { border-top: 0; }
+  body.m-agenda-open .m-tabs > .m-tablist, body.m-agenda-open .m-tabs::after { display: none; }
 }
 @media (min-width: 861px) {
   .m-live .m-top > .m-agenda-now { min-height: 40px; height: 40px; padding: 0 var(--d-pad); border: 1px solid var(--line-dim); }
