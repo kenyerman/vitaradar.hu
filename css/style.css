@@ -1402,12 +1402,12 @@ html[data-acct="reg"] .tagline { display: none; }  /* "Regisztráció befejezés
   .m-live .m-tally-btn:focus-visible { outline: 1px solid var(--green); outline-offset: -3px; }
   .m-live .m-strip:has(> .speaker[data-empty="true"]) .m-tally-btn { visibility: hidden; }  /* no speaker: nothing to count */
   .m-live .m-strip .m-speech-tally { display: none; }
-  .m-live .m-strip.m-tally-open .m-speech-tally { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; display: grid;
+  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; padding: 12px 14px 14px; background: var(--panel-solid);
     border-top: 1px solid var(--line-dim); border-bottom: 1px solid var(--line); box-shadow: 0 16px 32px rgba(0, 0, 0, .65); }
-  .m-live .m-strip.m-tally-open .m-speech-tally div { flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
-  .m-live .m-strip.m-tally-open .m-speech-tally dd { order: -1; font-size: 18px; line-height: 1; }
-  .m-live .m-strip.m-tally-open .m-speech-tally dt { max-width: 100%; font-size: 9.5px; line-height: 1.15; text-transform: uppercase; }
+  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally div { flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally dd { order: -1; font-size: 18px; line-height: 1; }
+  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally dt { max-width: 100%; font-size: 9.5px; line-height: 1.15; text-transform: uppercase; }
 
   /* the menu: a full-width sheet right below the video (never over it), or the header on pages without one: the pages with an arrow each
      ("Élő adás" with a small red dot while live), the account, BETA and the online count, the support button with a red
@@ -3163,7 +3163,7 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
   /* today's agenda open: the one handle is on its top edge (the tabs' bar has no height there): up, the line and the
      agenda go over the video; down, the agenda goes (js/mobile.js agendaPanel) */
   body.m-live.m-agenda-open .m-top:has(> .m-agenda-now) > .m-tabs .m-pull { top: -21px; }
-  .m-live .m-top:has(> .m-strip.m-tally-open) .m-pull { visibility: hidden; }  /* the speaker's counts dropped down over it */
+  .m-live .m-top:has(> .m-strip:is(.m-tally-open, .m-tally-closing)) .m-pull { visibility: hidden; }  /* the speaker's counts dropped down over it */
 
   body.m-pulled .m-top { overflow: hidden; }  /* the video under the panels never shows past their foot */
   body.m-pulled .m-top > :is(.stage, .player) { position: absolute; left: 0; right: 0; top: var(--m-vtop, 0px); z-index: 0; }
@@ -3310,7 +3310,15 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
   @media (max-width: 860px) { body.m-agenda-open .m-agenda { animation: m-up .38s var(--m-out); } }
   @media (min-width: 861px) { body.m-agenda-open .d-side > .m-agenda { animation: ag-in .3s var(--m-out); } }
   @keyframes ag-in { from { opacity: 0; transform: translateX(32px); } }
-  .m-live .m-strip.m-tally-open .m-speech-tally { animation: m-fade .18s ease-out; }  /* the speaker's counts dropping down */
+  /* the speaker's counts: they unfold down from the speaker's head, its shadow growing with them, and the figures come
+     up one after another (--i, js/mobile.js tallyDrop), each stamped in; closed, they fold back up into the head */
+  @keyframes m-unfold { from { clip-path: inset(0 0 100% 0); transform: translateY(-10px); box-shadow: 0 0 0 rgba(0, 0, 0, 0); } }
+  @keyframes m-fold { to { clip-path: inset(0 0 100% 0); transform: translateY(-10px); } }
+  .m-live .m-strip.m-tally-open .m-speech-tally { animation: m-unfold .36s var(--m-out); }
+  @keyframes m-cell { from { opacity: 0; transform: translateY(12px); } }
+  .m-live .m-strip.m-tally-open .m-speech-tally > div { animation: m-cell .4s var(--m-out) calc(60ms + var(--i, 0) * 30ms) backwards; }
+  .m-live .m-strip.m-tally-open .m-speech-tally dd { animation: m-stamp .38s var(--m-out) calc(140ms + var(--i, 0) * 30ms) backwards; }
+  .m-live .m-strip.m-tally-closing .m-speech-tally { pointer-events: none; animation: m-fold .2s cubic-bezier(.55, 0, .75, .2) forwards; }
 }
 .ag { display: flex; flex-direction: column; gap: 0; padding: 0 0 24px; }
 .ag-empty { margin: 0; padding: 18px 14px; color: var(--muted); font-size: 12px; letter-spacing: .5px; }

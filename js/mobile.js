@@ -1295,11 +1295,21 @@ function tallyDrop(strip, tally) {
   n.addEventListener("animationend", () => n.classList.remove("m-bump"));
   new MutationObserver(sync).observe(tally, { childList: true, characterData: true, subtree: true });
   sync();
+  [...tally.children].forEach((d, i) => d.style.setProperty("--i", String(i)));  // the figures come up in turn (css)
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const isOpen = () => strip.classList.contains("m-tally-open");
+  let folding = 0;
+  const folded = () => { clearTimeout(folding); strip.classList.remove("m-tally-closing"); };
+  tally.addEventListener("animationend", (e) => { if (e.target === tally && e.animationName === "m-fold") folded(); });
   const set = (open) => {
     if (open === isOpen()) return;
+    folded();
     strip.classList.toggle("m-tally-open", open);
     b.setAttribute("aria-expanded", String(open));
+    if (!open && !calm.matches && PHONE.matches) {  // drawn while it folds back up (css), then gone
+      strip.classList.add("m-tally-closing");
+      folding = setTimeout(folded, 400);  // in case the animation never runs
+    }
   };
   b.addEventListener("click", () => set(!isOpen()));
   addEventListener("pointerdown", (e) => { if (isOpen() && !b.contains(e.target) && !tally.contains(e.target)) set(false); },
