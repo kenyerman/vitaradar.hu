@@ -1402,12 +1402,14 @@ html[data-acct="reg"] .tagline { display: none; }  /* "Regisztráció befejezés
   .m-live .m-tally-btn:focus-visible { outline: 1px solid var(--green); outline-offset: -3px; }
   .m-live .m-strip:has(> .speaker[data-empty="true"]) .m-tally-btn { visibility: hidden; }  /* no speaker: nothing to count */
   .m-live .m-strip .m-speech-tally { display: none; }
-  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally { position: absolute; z-index: 5; top: 100%; left: 0; right: 0; display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; padding: 12px 14px 14px; background: var(--panel-solid);
-    border-top: 1px solid var(--line-dim); border-bottom: 1px solid var(--line); box-shadow: 0 16px 32px rgba(0, 0, 0, .65); }
-  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally div { flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+  /* open: a row of the strip under the speaker's head (the rows below make room), the figure over its verdict */
+  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally { display: grid; box-sizing: border-box; overflow: hidden;
+    grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; padding: 12px 14px 14px; border-top: 1px solid var(--line-dim); }
+  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally div { flex-direction: column; align-items: flex-start; gap: 3px;
+    min-width: 0; }
   .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally dd { order: -1; font-size: 18px; line-height: 1; }
-  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally dt { max-width: 100%; font-size: 9.5px; line-height: 1.15; text-transform: uppercase; }
+  .m-live .m-strip:is(.m-tally-open, .m-tally-closing) .m-speech-tally dt { max-width: 100%; font-size: 9.5px; line-height: 1.15;
+    text-transform: uppercase; }
 
   /* the menu: a full-width sheet right below the video (never over it), or the header on pages without one: the pages with an arrow each
      ("Élő adás" with a small red dot while live), the account, BETA and the online count, the support button with a red
@@ -3160,7 +3162,6 @@ html:has(.install-sheet[open]) { overflow: hidden; }  /* the page behind does no
   .m-pull:focus-visible::before { outline: 1px solid var(--green); outline-offset: 2px; }
   /* today's agenda's line above the tabs (js/mobile.js agendaPanel): it moves with them, so the pull sits on its top edge */
   .m-live .m-top:has(> .m-agenda-now:not([hidden])) .m-pull { top: -61px; }
-  .m-live .m-top:has(> .m-strip:is(.m-tally-open, .m-tally-closing)) .m-pull { visibility: hidden; }  /* the speaker's counts dropped down over it */
 
   body.m-pulled .m-top { overflow: hidden; }  /* the video under the panels never shows past their foot */
   body.m-pulled .m-top > :is(.stage, .player) { position: absolute; left: 0; right: 0; top: var(--m-vtop, 0px); z-index: 0; }
@@ -3288,12 +3289,16 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
      up), over the speaker's head, the line, the tabs and their panel */
   .m-live .m-agenda { position: fixed; z-index: 35; left: 0; right: 0; top: var(--m-menu, var(--m-hdr, 0px)); bottom: 0; margin: 0;
     border-top: 1px solid var(--line); box-shadow: 0 -12px 32px rgba(0, 0, 0, .5); touch-action: pan-y; }  /* never a zoom */
+  /* its upper end (js/mobile.js agendaPanel): up over the video, below the header, as the panels pulled up */
+  body.m-live.m-agenda-up .m-agenda { top: var(--m-hdr, 0px); }
   /* its head: the name, its handle in the middle (drawn as the panels' pull handle), the ×; pulled down, it goes */
   .m-live .m-agenda-head { display: grid; flex: none; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center;
     gap: 8px; min-height: 48px; padding: 4px 8px 4px 14px; background: var(--panel-solid); border-bottom: 1px solid var(--line-dim);
     touch-action: none; cursor: grab; }
-  .m-live .m-agenda-grab { display: block; position: relative; box-sizing: border-box; width: 48px; height: 18px;
-    background: var(--panel-solid); border: 1px solid var(--line); border-radius: 9px; }
+  .m-live .m-agenda-grab { display: block; position: relative; box-sizing: border-box; width: 48px; height: 18px; padding: 0;
+    background: var(--panel-solid); border: 1px solid var(--line); border-radius: 9px; cursor: pointer; }
+  .m-live .m-agenda-grab::before { content: ""; position: absolute; inset: -13px -12px; }  /* a finger's size to tap */
+  .m-live .m-agenda-grab:focus-visible { outline: 1px solid var(--green); outline-offset: 2px; }
   .m-live .m-agenda-grab::after { content: ""; position: absolute; top: 6.5px; left: 12px; width: 22px; height: 3px; border-radius: 2px;
     background: rgba(213, 224, 218, .55); }
   .m-live .m-agenda-x { justify-self: end; }
@@ -3311,16 +3316,10 @@ body.m-agenda-open .m-agenda { display: flex; flex-direction: column; min-height
 @media (prefers-reduced-motion: no-preference) {
   /* the agenda comes up as the menu does (and goes back down, speeding up: js/mobile.js agendaPanel) */
   @media (max-width: 860px) { body.m-agenda-open .m-agenda { animation: m-up .42s var(--m-out); } }
-  @media (min-width: 861px) { body.m-agenda-open .d-side > .m-agenda { animation: ag-in .3s var(--m-out); } }
-  @keyframes ag-in { from { opacity: 0; transform: translateX(32px); } }
-  /* the speaker's counts: the menu's motion the other way round. They come down out of the speaker's head (cut at its
-     foot, never over it or the video), the figures sliding in one after another as the menu's pages do (--i, js/mobile.js
-     tallyDrop); closed, they go back up into it, speeding up, as the menu goes back down */
-  @keyframes m-drop { from { transform: translateY(-100%); clip-path: inset(100% 0 -48px 0); } to { clip-path: inset(0 0 -48px 0); } }
-  @keyframes m-lift { from { clip-path: inset(0 0 -48px 0); } to { transform: translateY(-100%); clip-path: inset(100% 0 -48px 0); } }
-  .m-live .m-strip.m-tally-open .m-speech-tally { animation: m-drop .42s var(--m-out); }
-  .m-live .m-strip.m-tally-open .m-speech-tally > div { animation: m-from-left .45s var(--m-out) calc(.12s + var(--i, 0) * 40ms) backwards; }
-  .m-live .m-strip.m-tally-closing .m-speech-tally { pointer-events: none; animation: m-lift .3s cubic-bezier(.55, 0, .75, .2) forwards; }
+  /* wider screens: it drops down out of the sidebar's top (cut there), as the speaker's counts come down from the head */
+  @media (min-width: 861px) { body.m-agenda-open .d-side > .m-agenda { animation: ag-drop .42s var(--m-out); } }
+  @keyframes ag-drop { from { transform: translateY(-100%); clip-path: inset(100% -48px -48px -48px); }
+    to { clip-path: inset(0 -48px -48px -48px); } }
 }
 .ag { display: flex; flex-direction: column; gap: 0; padding: 0 0 24px; }
 .ag-empty { margin: 0; padding: 18px 14px; color: var(--muted); font-size: 12px; letter-spacing: .5px; }
