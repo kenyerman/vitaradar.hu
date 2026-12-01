@@ -15,7 +15,7 @@ import { mountChat } from "./chat.js?v=202611291700";
 import { scrollHint } from "./scrollhint.js?v=202611241021";
 import { mountGame } from "./game.js?v=202611291700";
 import { mountTwitch, twitchNow } from "./twitch.js?v=202611271700";
-import { mountAgenda, nextSittingText } from "./agenda.js?v=202611301200";
+import { mountAgenda, nextSittingText } from "./agenda.js?v=202612011500";
 
 const $ = (id) => document.getElementById(id);
 const els = {
