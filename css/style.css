@@ -447,6 +447,7 @@ details[open] > summary .lvl-title::before { content: "▾ "; }
 .imp-toc ol[data-marker="on"]::before { content: ""; position: absolute; top: 0; left: -1px; width: 2px; height: var(--mk-h);
   transform: translateY(var(--mk-y)); background: var(--green); pointer-events: none; }
 .imp-toc ol[data-marker="on"] a[aria-current] { border-left-color: transparent; }
+.imp-toc ol[data-glide]::before { transition: none; }  /* phones: js/impresszum.js moves it with the bar */
 .imp-patreon { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; margin: 4px 0 14px;
   border: 1px solid var(--green); color: var(--green); font: 700 11px/1 var(--display); letter-spacing: 1.2px;
   text-transform: uppercase; white-space: nowrap; text-decoration: none; }

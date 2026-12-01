@@ -35,6 +35,59 @@ function place() {
   list.dataset.marker = "on";
 }
 
+// Phones: the bar scrolls only when the chip is not all in it, and then the marker and the bar move together, frame by
+// frame from one clock, on the marker's own curve and time (--m-out, .45s), so the marker comes on to the chip in one
+// sweep. It used to centre the chip on every change with the browser's smooth scroll, slower at first than the
+// marker's glide (css): the marker ran past the chip and swung back, and the chips shook at each section scrolled past.
+const GLIDE = 450;
+const EASE = bezier(0.22, 1, 0.36, 1);  // --m-out
+let slide = 0;
+
+function bezier(x1, y1, x2, y2) {
+  const at = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+  return (x) => {
+    let lo = 0, hi = 1, t = x;
+    for (let i = 0; i < 20; i++) { t = (lo + hi) / 2; if (at(x1, x2, t) < x) lo = t; else hi = t; }
+    return at(y1, y2, t);
+  };
+}
+
+// the marker where it is drawn now (it may be on its way somewhere)
+function drawn() {
+  const cs = getComputedStyle(list, "::before");
+  const m = /matrix\(([^)]+)\)/.exec(cs.transform);
+  return { x: m ? parseFloat(m[1].split(",")[4]) : 0, w: parseFloat(cs.width) || 0 };
+}
+
+function stop() {  // the glide cut short: the marker goes the rest of the way on its own (css)
+  if (!slide) return;
+  cancelAnimationFrame(slide);
+  slide = 0;
+  delete list.dataset.glide;
+  place();
+}
+
+function glide(li) {
+  const to = Math.max(0, Math.min(li.offsetLeft - (list.clientWidth - li.offsetWidth) / 2, list.scrollWidth - list.clientWidth));
+  cancelAnimationFrame(slide);
+  slide = 0;
+  if (CALM.matches || !list.dataset.marker) { place(); list.scrollLeft = to; return; }  // no motion; or the page just opened
+  const from = list.scrollLeft, m = drawn();
+  list.dataset.glide = "";  // css: no transition of its own, it follows these numbers
+  let t0 = 0;
+  const step = (now) => {
+    if (!t0) t0 = now;
+    const p = Math.min(1, (now - t0) / GLIDE), e = EASE(p);
+    list.scrollLeft = from + (to - from) * e;
+    list.style.setProperty("--mk-x", `${m.x + (li.offsetLeft - m.x) * e}px`);
+    list.style.setProperty("--mk-w", `${m.w + (li.offsetWidth - m.w) * e}px`);
+    if (p < 1) slide = requestAnimationFrame(step);
+    else { slide = 0; delete list.dataset.glide; place(); }
+  };
+  step(performance.now());  // where it starts, before anything is drawn
+  slide = requestAnimationFrame(step);
+}
+
 function mark(id) {
   if (!id || id === current) return;
   current = id;
@@ -42,19 +95,41 @@ function mark(id) {
     if (key === id) a.setAttribute("aria-current", "true");
     else a.removeAttribute("aria-current");
   }
-  place();
-  const a = links.get(id);
-  if (!PHONE.matches || !list || !a) return;
-  // the chip into view in its own bar (not scrollIntoView: that scrolls the page too)
-  const li = a.parentElement;
-  const left = li.offsetLeft - (list.clientWidth - li.offsetWidth) / 2;
-  list.scrollTo({ left: Math.max(0, left), behavior: CALM.matches ? "auto" : "smooth" });
+  const li = links.get(id)?.parentElement;
+  const PAD = 16;  // the bar's own padding
+  if (PHONE.matches && list && li && (li.offsetLeft < list.scrollLeft + PAD
+    || li.offsetLeft + li.offsetWidth > list.scrollLeft + list.clientWidth - PAD)) glide(li);  // the chip into view
+  else { if (list) stop(); place(); }
+}
+
+// A chip tapped: its section is marked at once and stays marked while the page glides there. The spy used to mark each
+// section the page passed on the way (back to the first, then one by one to the one tapped), and the marker and the
+// bar went back and forth with it. The spy takes over again once the section is there (or the page can go no further),
+// once the page stands, or as soon as the reader scrolls.
+let target = null, cap = 0;
+function there(id) {
+  const s = document.getElementById(id);
+  if (!s) return true;
+  const top = s.getBoundingClientRect().top, want = parseFloat(getComputedStyle(s).scrollMarginTop) || 0;
+  return Math.abs(top - want) < 2 || (top > want && innerHeight + scrollY >= document.documentElement.scrollHeight - 2);
+}
+function release() {
+  if (!target) return;
+  target = null;
+  clearTimeout(cap);
+  spy();
+}
+function hold(id) {
+  target = id;
+  mark(id);
+  clearTimeout(cap);
+  cap = setTimeout(release, there(id) ? 100 : 3000);  // there already: no glide to wait for
 }
 
 // the section in view: the last one whose top is above a line just under the sticky header (and the contents' bar on
 // phones); at the very bottom of the page the last one, which may never reach that line
 function spy() {
-  if (!sections.length) return;
+  if (!sections.length || target) return;
   const edge = (PHONE.matches && aside ? aside : header).getBoundingClientRect().bottom + 40;
   let id = sections[0].id;
   for (const s of sections) if (s.getBoundingClientRect().top <= edge) id = s.id;
@@ -65,13 +140,17 @@ function spy() {
 if (sections.length) {
   let queued = false;
   addEventListener("scroll", () => {
+    if (target) { if (there(target)) release(); return; }  // gliding to a chip's section
     if (queued) return;
     queued = true;
     requestAnimationFrame(() => { queued = false; spy(); });
   }, { passive: true });
   addEventListener("resize", () => { spy(); place(); });
   document.fonts?.ready.then(place);  // the labels' font changes the items' sizes
-  for (const [id, a] of links) a.addEventListener("click", () => mark(id));
+  list?.addEventListener("touchstart", stop, { passive: true });  // the reader's own swipe of the bar wins
+  addEventListener("scrollend", release);
+  for (const ev of ["touchstart", "wheel", "keydown"]) addEventListener(ev, release, { passive: true });  // the reader's own
+  for (const [id, a] of links) a.addEventListener("click", () => hold(id));
   spy();
 }
 
