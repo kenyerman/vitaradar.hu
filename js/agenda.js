@@ -265,7 +265,9 @@ function source(agenda) {
   const s = (agenda && agenda.source) || {};
   const p = el("p", "ag-source");
   p.append(document.createTextNode("Forrás: "));
-  const a = el("a", null, "parlament.hu, elfogadott napirend");
+  // the PDF's own status: before an extraordinary sitting parlament.hu links the Speaker's proposal (pfc agenda)
+  const kind = { Elfogadott: "elfogadott napirend", Javaslat: "napirendi javaslat", Tervezet: "napirendtervezet" };
+  const a = el("a", null, `parlament.hu, ${kind[s.status] || "napirend"}`);
   a.href = s.pdf || "https://www.parlament.hu/web/guest/plenaris-ules";
   a.target = "_blank";
   a.rel = "noopener";
