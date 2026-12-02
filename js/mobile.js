@@ -339,11 +339,10 @@ function followFeed(list) {
   return { show, resume() { show(); } };
 }
 
-// Phones, live page: four tabs under the pinned block. Állítások: the facts (with the AI notice above them); Chat:
+// Phones, live page: three tabs under the pinned block. Állítások: the facts (with the AI notice above them); Chat:
 // the chat, opened while its tab is on and closed otherwise, so its count of missed messages keeps working; Játék:
 // the games, moved out of the dock that popped up over the page. The Játék tab turns green, with the countdown, while
-// a game is open. Napirend: the sitting day's agenda and where the sitting is in it (js/agenda.js, which app.js mounts
-// in #m-agenda); while the sitting is on, its tab has the live dot (app.js sets it).
+// a game is open. Today's agenda has no tab: the line above the tabs opens it (agendaPanel).
 function liveTabs(top, slots, feed) {
   const bar = el("div", "m-tabs");
   bar.setAttribute("role", "tablist");
@@ -362,7 +361,7 @@ function liveTabs(top, slots, feed) {
     bar.append(b);
     return { b, n };
   };
-  const tabs = [tab("feed", "Állítások"), tab("chat", "Chat"), tab("game", "Játék"), tab("agenda", "Napirend")];
+  const tabs = [tab("feed", "Állítások"), tab("chat", "Chat"), tab("game", "Játék")];
   const [, chatTab, gameTab] = tabs;
   const ai = el("p", "m-ai");
   const note = el("span");
@@ -374,6 +373,7 @@ function liveTabs(top, slots, feed) {
   const chatOpen = document.getElementById("chat-open");
   let gameNote = () => {};  // set below, once the games are there
   function select(id, focus = false) {
+    closeAgenda();  // a tab chosen (or the game note's tap): its panel, not the agenda over it
     document.body.dataset.mTab = id;
     for (const t of tabs) {
       const on = t.b.dataset.tab === id;
@@ -441,10 +441,8 @@ function liveTabs(top, slots, feed) {
     live();
   }
 
-  const panel = { feed: "facts", chat: "chat", game: "m-game", agenda: "m-agenda" };
+  const panel = { feed: "facts", chat: "chat", game: "m-game" };
   for (const t of tabs) t.b.setAttribute("aria-controls", panel[t.b.dataset.tab]);
-  // the agenda's tab, from elsewhere on the page (js/app.js: the note when nothing is on air)
-  addEventListener("vr-agenda-open", () => select("agenda"));
   // the page starts on the facts, so the chat starts closed (js/chat.js, mounting later, reads it; the reader's stored
   // choice stays as it is)
   root.dataset.chat = "closed";
@@ -1122,6 +1120,254 @@ function pullUp(top, player, remeasure) {
   addEventListener("touchcancel", lift, { passive: true });
 }
 
+// Today's agenda (js/agenda.js, which app.js mounts in #m-agenda), with no tab of its own. A line under the strip says
+// where the sitting is (app.js fills it, js/agenda.js nowLine; hidden on a day with no sitting) and opens it; so does
+// the empty player's "Teljes napirend" (the vr-agenda-open event). Phones: a sheet of its own, as the menu is: right
+// below the video (never over it), over the speaker's head, the line, the tabs and their panel, coming up from the
+// bottom and going back down. It has a handle of its own and works on its own, as the panels' pull handle does
+// (pullUp): two ends, right below the video or up over it to the header (the video plays on under it, as under the
+// panels pulled up). Pulled by its head (down also from its top, not scrolled) it follows the finger and settles at
+// the nearer end, or the one a flick heads for; pulled down past the lower one it goes, as the profile editor's sheet
+// does (js/account.js). A tap on the handle takes it to the other end; its × and Esc close it. Wider screens: over
+// the sidebar, with its head and ×, sliding in from the window's right edge (and back out); the video and the strip
+// stay as they are. It opens on the item under way.
+let closeAgenda = () => {};
+let measureTop = () => {};  // mountApp's measure: --m-menu afresh, where the sheet's lower end is (the video's foot)
+function agendaPanel(strip) {
+  const line = el("button", "m-agenda-now");
+  line.type = "button";
+  line.id = "m-agenda-now";
+  line.hidden = true;
+  line.setAttribute("aria-controls", "m-agenda-panel");
+  line.setAttribute("aria-expanded", "false");
+  // made once, with the page (nothing clickable appears under a finger). Its place: phones, the strip's last row, under
+  // the speaker's head (and the counts, open), so it stays with the head when the panels are pulled up; wider screens,
+  // under the strip (mountApp moves it)
+  strip.after(line);
+
+  const panel = el("section", "m-agenda");
+  panel.id = "m-agenda-panel";
+  panel.tabIndex = -1;  // it takes the focus when it opens: Tab goes on from it, Esc closes it
+  panel.setAttribute("aria-label", "A mai napirend");
+  const head = el("div", "m-agenda-head");
+  const title = el("h2", "m-agenda-title");
+  title.textContent = "Napirend";
+  const grab = el("button", "m-agenda-grab");  // phones: its handle, on its top edge (it and the head are pulled)
+  grab.type = "button";
+  grab.setAttribute("aria-label", "A napirend a videó fölé");
+  const x = el("button", "m-agenda-x");
+  x.type = "button";
+  x.textContent = "×";
+  x.setAttribute("aria-label", "A napirend bezárása");
+  head.append(title, x);
+  const body = el("div", "m-agenda-body");
+  body.id = "m-agenda";
+  panel.append(grab, head, body);
+
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const isOpen = () => document.body.classList.contains("m-agenda-open");
+  // the item under way at the top, under the agenda's own head (it stays on top as the agenda scrolls)
+  const toNow = () => {
+    body.scrollTop = 0;
+    const now = body.querySelector('.ag-item[aria-current="step"]');
+    if (!now) return;
+    const top = body.querySelector(".ag-head");
+    // whole pixels: at half a pixel Chrome drew the agenda's head a little off, and a line of the row under it showed
+    // through at its top
+    body.scrollTop = Math.round(now.getBoundingClientRect().top - body.getBoundingClientRect().top - (top ? top.offsetHeight : 0) - 8);
+  };
+  const open = () => {
+    if (isOpen()) return;
+    for (const a of panel.getAnimations()) a.cancel();  // still going away: back at once
+    panel.style.transform = "";
+    measureTop();  // the video's foot as it is now (it can move with nothing resized, and --m-menu stay behind)
+    document.body.classList.add("m-agenda-open");
+    line.setAttribute("aria-expanded", "true");
+    toNow();
+    panel.focus({ preventScroll: true });
+  };
+  const close = (focusLine) => {
+    if (!isOpen()) return;
+    for (const a of panel.getAnimations()) a.cancel();
+    panel.style.transform = "";
+    panel.style.top = "";
+    up(false);
+    const inside = panel.contains(document.activeElement);
+    document.body.classList.remove("m-agenda-open");
+    line.setAttribute("aria-expanded", "false");
+    if (!inside) return;
+    // the focus back on the line for the keyboard; after a finger or a click it just leaves the agenda (Safari framed
+    // the line after a pull down, as if it had been tabbed to)
+    if (focusLine && keyed && !line.hidden) line.focus({ preventScroll: true });
+    else document.activeElement.blur();
+  };
+  let keyed = false;  // the last input was a key, not a finger or a pointer
+  addEventListener("keydown", () => { keyed = true; }, { capture: true, passive: true });
+  addEventListener("pointerdown", () => { keyed = false; }, { capture: true, passive: true });
+  // closed with a tap, Esc or the ×: it goes back where it came from first (down on phones, speeding up as the menu
+  // does; to the right over the sidebar), from where it is (`from` px down: pulled)
+  const shut = (from = 0) => {
+    if (!isOpen()) return;
+    if (calm.matches) { close(true); return; }
+    const phone = PHONE.matches;
+    const a = panel.animate(phone
+      ? [{ transform: `translateY(${from}px)` }, { transform: "translateY(100%)" }]
+      : [{ transform: "none" }, { transform: "translateX(100%)" }],  // back out to the window's right edge
+    { duration: phone ? 300 : 420, easing: "cubic-bezier(.55, 0, .75, .2)", fill: "forwards" });
+    let done = false;
+    const end = () => { if (!done) { done = true; close(true); } };
+    a.finished.then(end, () => {});  // cancelled: opened again meanwhile
+    setTimeout(() => { if (a.playState !== "idle") end(); }, 600);  // a page in the background draws no frames
+  };
+  closeAgenda = () => close(false);
+  line.addEventListener("click", () => (isOpen() ? shut() : open()));
+  x.addEventListener("click", () => shut());
+  addEventListener("vr-agenda-open", open);
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && isOpen() && !e.defaultPrevented) shut(); });
+  PHONE.addEventListener("change", () => close(false));  // it moves between the page and the sidebar: shut, not moving
+
+  // phones: its two ends, as the panels' pull handle has: below the video (--m-menu, js/mobile.js measure; GAP px
+  // lower, where the top half of the handle on its edge sits, never over the video) or up over it, below the header
+  // (body.m-agenda-up). GAP is css's 10px (.m-live .m-agenda)
+  const GAP = 10;
+  const up = (on) => {
+    document.body.classList.toggle("m-agenda-up", on);
+    grab.setAttribute("aria-label", on ? "A napirend vissza a videó alá" : "A napirend a videó fölé");
+  };
+  const ends = () => {
+    measureTop();
+    const css = getComputedStyle(root);
+    const low = (parseFloat(css.getPropertyValue("--m-menu")) || 0) + GAP;
+    return { low, high: Math.min(low, parseFloat(css.getPropertyValue("--m-hdr")) || 0) };
+  };
+  // its top edge at `top` px: between the ends the sheet grows or shrinks, past the lower one it moves down whole
+  const paint = (top, low) => {
+    panel.style.top = `${Math.min(top, low)}px`;
+    panel.style.transform = top > low ? `translateY(${top - low}px)` : "";
+  };
+  // to an end, from where it is (`top` px), with the rows' easing; or away
+  const settle = (to, top, low) => {
+    const at = { top: `${Math.min(top, low)}px`, transform: top > low ? `translateY(${top - low}px)` : "none" };
+    panel.style.top = "";
+    panel.style.transform = "";
+    up(to === "high");
+    if (calm.matches) return;
+    const end = getComputedStyle(panel).top;
+    panel.animate([at, { top: end, transform: "none" }], { duration: 300, easing: "cubic-bezier(.22, 1, .36, 1)" });
+  };
+  grab.addEventListener("click", () => {
+    if (!PHONE.matches || !isOpen()) return;
+    const { low } = ends();
+    settle(document.body.classList.contains("m-agenda-up") ? "low" : "high", panel.getBoundingClientRect().top, low);
+  });
+  let t = null;  // { x, y, live, head, top0, top, ends, track }
+  panel.addEventListener("touchstart", (e) => {
+    t = null;
+    if (!PHONE.matches || e.touches.length !== 1 || !isOpen() || e.target.closest?.(".m-agenda-x")) return;
+    const p = e.touches[0];
+    t = { x: p.clientX, y: p.clientY, live: false, head: Boolean(e.target.closest?.(".m-agenda-grab, .m-agenda-head, .ag-head")),
+      track: [] };
+  }, { passive: true });
+  panel.addEventListener("touchmove", (e) => {
+    if (!t) return;
+    const p = e.touches[0], dx = p.clientX - t.x, dy = p.clientY - t.y;
+    if (!t.live) {
+      if (!t.head && (body.scrollTop > 0 || dy < -4)) { t = null; return; }  // the agenda's own scroll
+      if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx)) { if (Math.abs(dx) > 16) t = null; return; }
+      t.live = true;
+      t.y = p.clientY;  // it follows from here: no jump by the distance it took to tell a drag
+      for (const a of panel.getAnimations()) a.finish();  // still moving: there at once
+      t.ends = ends();
+      t.top0 = panel.getBoundingClientRect().top;
+    }
+    if (e.cancelable) e.preventDefault();  // the agenda does not scroll (or bounce) meanwhile
+    t.top = Math.max(t.ends.high, t.top0 + p.clientY - t.y);
+    paint(t.top, t.ends.low);
+    t.track.push([e.timeStamp, t.top]);
+    if (t.track.length > 6) t.track.shift();
+  }, { passive: false });
+  const lift = (e) => {
+    const s = t;
+    t = null;
+    if (!s || !s.live || !isOpen()) return;
+    // a flick decides by its way (none when the finger had stopped before it lifted); a slow pull by where it is
+    const last = s.track[s.track.length - 1];
+    const recent = s.track.filter(([ts]) => ts >= last[0] - 100);
+    const [t0, y0] = recent[0], [t1, y1] = recent[recent.length - 1];
+    const v = t1 > t0 && e.timeStamp - last[0] < 80 ? (y1 - y0) / (t1 - t0) : 0;  // px per ms, down positive
+    const { low, high } = s.ends, top = s.top;
+    if (top > low) {  // past the lower end: away, or back to it
+      if (v > 0.35 || (v > -0.35 && top - low > (innerHeight - low) / 3)) { paint(top, low); shut(top - low); }
+      else settle(v < -0.35 ? "high" : "low", top, low);
+      return;
+    }
+    settle(v < -0.35 ? "high" : v > 0.35 ? "low" : top - high < (low - high) / 2 ? "high" : "low", top, low);
+  };
+  panel.addEventListener("touchend", lift, { passive: true });
+  panel.addEventListener("touchcancel", lift, { passive: true });
+  return panel;
+}
+
+// Phones, live page: the speech's counts drop down from the speaker's head. Its right end (the ›, where the speaker's
+// page was: the name is that link) shows how many of the speech's statements were checked and a ▾; a tap on it opens
+// the counts as a row of the strip, under the head: it grows down from the head and the rows below make room for it.
+// It stays open, whatever the speaker, until another tap on the ▾ folds it back up. Folded, it takes no room: the
+// panels below get it.
+function tallyDrop(strip, tally) {
+  if (!tally) return;
+  tally.id ||= "m-speech-tally";
+  const b = el("button", "m-tally-btn");
+  b.type = "button";
+  b.setAttribute("aria-controls", tally.id);
+  b.setAttribute("aria-expanded", "false");
+  const n = el("span", "m-tally-n");
+  b.append(n);  // the ▾ is css's
+  strip.append(b);  // made once, with the page: nothing clickable appears under a finger
+  let last = -1;
+  const sync = () => {
+    const total = [...tally.querySelectorAll("dd")].reduce((a, dd) => a + (Number(dd.textContent) || 0), 0);
+    if (total === last) return;
+    if (last >= 0 && total > last && !strip.classList.contains("m-tally-open")) {  // a new one, while folded: its figure blinks
+      n.classList.remove("m-bump");
+      void n.offsetWidth;
+      n.classList.add("m-bump");
+    }
+    last = total;
+    n.textContent = String(total);
+    b.setAttribute("aria-label", `A felszólalás mérlege: ${total} ellenőrzött állítás`);
+  };
+  n.addEventListener("animationend", () => n.classList.remove("m-bump"));
+  new MutationObserver(sync).observe(tally, { childList: true, characterData: true, subtree: true });
+  sync();
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const isOpen = () => strip.classList.contains("m-tally-open");
+  let folding = 0;
+  const folded = () => { clearTimeout(folding); strip.classList.remove("m-tally-closing"); };
+  // its height from nothing (padding and line too) to all of it, or back: the rows below move with it. Opening, the
+  // menu's motion (a strong ease-out); folding, the menu's going away (speeding up)
+  const shut = { height: "0px", paddingTop: "0px", paddingBottom: "0px", borderTopWidth: "0px" };
+  const set = (open) => {
+    if (open === isOpen()) return;
+    for (const a of tally.getAnimations()) a.cancel();
+    folded();
+    strip.classList.toggle("m-tally-open", open);
+    b.setAttribute("aria-expanded", String(open));
+    if (calm.matches || !PHONE.matches) return;
+    if (!open) strip.classList.add("m-tally-closing");  // drawn while it folds, then gone
+    const cs = getComputedStyle(tally);
+    const full = { height: cs.height, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, borderTopWidth: cs.borderTopWidth };
+    const a = tally.animate(open ? [shut, full] : [full, shut], open
+      ? { duration: 420, easing: "cubic-bezier(.22, 1, .36, 1)" }
+      : { duration: 300, easing: "cubic-bezier(.55, 0, .75, .2)", fill: "forwards" });
+    if (!open) {
+      a.finished.then(() => { a.cancel(); folded(); }, () => {});
+      folding = setTimeout(() => { a.cancel(); folded(); }, 500);  // a page in the background draws no frames
+    }
+  };
+  b.addEventListener("click", () => set(!isOpen()));
+  PHONE.addEventListener("change", () => set(false));
+}
+
 function mountApp(page) {
   const main = document.querySelector("main");
   const player = document.querySelector(page === "live" ? "#stage" : "main > .player");
@@ -1133,7 +1379,7 @@ function mountApp(page) {
   player.before(top);
   // wider screens: the sidebar on the right (empty on phones, where its parts are in the page)
   const side = el("aside", "d-side");
-  side.setAttribute("aria-label", page === "live" ? "Állítások, chat, játék és napirend" : "Állítások és felszólalók");
+  side.setAttribute("aria-label", page === "live" ? "Állítások, chat és játék" : "Állítások és felszólalók");
   top.after(side);
 
   const moves = mover();
@@ -1192,14 +1438,15 @@ function mountApp(page) {
     moves.add(document.querySelector(".game-dock"), [game, how]);
     gameCards(document.querySelector(".game-dock"));
     gameTags(game);
-    // the agenda: js/app.js mounts js/agenda.js here
-    const agenda = el("div", "m-agenda-slot");
-    agenda.id = "m-agenda";
+    // today's agenda: the line under the speaker's head, and what it opens (js/app.js mounts js/agenda.js in it)
+    const agenda = agendaPanel(strip);
+    moves.add(document.getElementById("m-agenda-now"), [strip], null);  // phones: in the strip; wider screens: after it
     game.after(agenda);
     slots = { chat: slot, game, agenda };
   }
 
   compactFacts(document.getElementById("facts"));
+  if (page === "live") tallyDrop(strip, document.querySelector(".m-speech-tally"));
   if (page === "live") {
     const { bar, ai } = liveTabs(top, slots, followFeed(document.getElementById("facts")));
     for (const node of [bar, ai, document.querySelector("main > .below"), slots.chat, slots.game, slots.agenda]) {
@@ -1226,6 +1473,7 @@ function mountApp(page) {
 
   const remeasure = measure(document.querySelector(".site-header"), top,
     page === "live" ? player.querySelector(".player") : player);
+  measureTop = remeasure;  // agendaPanel's
   pullUp(top, player, remeasure);
   const place = () => { moves.place(); remeasure(); };
   PHONE.addEventListener("change", place);
