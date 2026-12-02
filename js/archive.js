@@ -186,11 +186,26 @@ function sums(runs) {
 }
 const shownRuns = (day) => day.items.filter((li) => !li.hidden).map((li) => li.run);
 
+// "2026-11", … "2026-12": every month from the first to the last, the ones between too
+function monthRange(first, last) {
+  const out = [];
+  let [y, m] = first.split("-").map(Number);
+  for (let key = first; key <= last; key = `${y}-${String(m).padStart(2, "0")}`) {
+    out.push(key);
+    if (++m > 12) { m = 1; y++; }
+  }
+  return out;
+}
+
 function sidebar(dayList, sections) {
   const byDate = new Map(dayList.map((d) => [d.date, d]));
-  const months = [...new Set(dayList.map((d) => d.date.slice(0, 7)))].sort();  // the months with sittings
+  // the months: from the first sitting's to this one (Budapest), the ones with no sitting too; it opens on this month,
+  // even before its first sitting is in the archive
+  const dates = dayList.map((d) => d.date.slice(0, 7)).sort();
+  const now = todayIso().slice(0, 7);
+  const months = monthRange(dates[0], dates[dates.length - 1] > now ? dates[dates.length - 1] : now);
   // selected: the day shown under the calendar (the newest at first); matching: the dates the filter leaves
-  let month = months[months.length - 1], selected = dayList[0].date, matching = null;
+  let month = now, selected = dayList[0].date, matching = null;
 
   // the calendar: the month's days, Monday first; a sitting day a button with the bar of its verdicts; under it the
   // day picked: its parts, length, claims and bar
@@ -203,9 +218,10 @@ function sidebar(dayList, sections) {
   const title = el("h2", "arch-cal-title");
   head.append(prev, title, next);
   const grid = el("div", "arch-cal-grid");
+  const quiet = el("p", "arch-cal-none");  // a month with no sitting in the archive says so under its days
   const pick = el("div", "arch-cal-pick");
   pick.setAttribute("aria-live", "polite");
-  cal.append(head, grid, pick);
+  cal.append(head, grid, quiet, pick);
 
   // the day picked, as the list shows it: with a filter on, only its runs the filter leaves
   function drawPick() {
@@ -229,6 +245,8 @@ function sidebar(dayList, sections) {
     const first = new Date(y, m - 1, 1);
     for (let i = 0; i < (first.getDay() + 6) % 7; i++) cells.push(el("span"));
     const today = todayIso();
+    quiet.hidden = dayList.some((d) => d.date.startsWith(month));
+    quiet.textContent = month === today.slice(0, 7) ? "Ebben a hónapban még nincs felvett ülés." : "Ebből a hónapból nincs felvett ülés.";
     for (let d = 1; d <= new Date(y, m, 0).getDate(); d++) {
       const iso = `${month}-${String(d).padStart(2, "0")}`;
       const day = byDate.get(iso);
