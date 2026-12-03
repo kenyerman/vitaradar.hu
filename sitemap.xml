@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://vitaradar.hu/</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://vitaradar.hu/archive.html</loc><lastmod>2026-12-01</lastmod></url>
-  <url><loc>https://vitaradar.hu/impresszum.html</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://vitaradar.hu/mps.html</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://vitaradar.hu/</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://vitaradar.hu/archive.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://vitaradar.hu/impresszum.html</loc><lastmod>2026-12-02</lastmod></url>
+  <url><loc>https://vitaradar.hu/mps.html</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=apati_istvan</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=balla_mihaly</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=balogh_mihaly</loc><lastmod>2026-11-30</lastmod></url>
@@ -56,7 +56,7 @@
   <url><loc>https://vitaradar.hu/mp.html?id=nacsa_lorinc</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=nagy_balint</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=nemeth_balazs_lajos</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://vitaradar.hu/mp.html?id=nemeth_zsolt</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://vitaradar.hu/mp.html?id=nemeth_zsolt</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=novak_elod</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=paloc_andre</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=panyi_miklos</loc><lastmod>2026-11-30</lastmod></url>
@@ -90,6 +90,7 @@
   <url><loc>https://vitaradar.hu/mp.html?id=tothmajor_balazs</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=trompler_ildiko</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=tuzson_bence</loc><lastmod>2026-11-30</lastmod></url>
+  <url><loc>https://vitaradar.hu/mp.html?id=v_nemeth_zsolt</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=varga_szimeon</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=viragh_gabriella_maria</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=vitalyos_eszter</loc><lastmod>2026-11-30</lastmod></url>
@@ -97,7 +98,7 @@
   <url><loc>https://vitaradar.hu/mp.html?id=weigand_istvan</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=witzmann_mihaly</loc><lastmod>2026-11-30</lastmod></url>
   <url><loc>https://vitaradar.hu/mp.html?id=zsigo_robert</loc><lastmod>2026-11-30</lastmod></url>
-  <url><loc>https://vitaradar.hu/watch.html?s=sitting1130-1158</loc><lastmod>2026-12-01</lastmod></url>
+  <url><loc>https://vitaradar.hu/watch.html?s=sitting1130-1158</loc><lastmod>2026-12-02</lastmod></url>
   <url><loc>https://vitaradar.hu/watch.html?s=sitting1126-1825</loc><lastmod>2026-11-26</lastmod></url>
   <url><loc>https://vitaradar.hu/watch.html?s=sitting1125-1956</loc><lastmod>2026-11-25</lastmod></url>
   <url><loc>https://vitaradar.hu/watch.html?s=sitting1124-1036</loc><lastmod>2026-11-24</lastmod></url>
